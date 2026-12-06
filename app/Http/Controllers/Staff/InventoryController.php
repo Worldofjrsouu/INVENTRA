@@ -1,0 +1,186 @@
+<?php
+
+namespace App\Http\Controllers\Staff;
+
+use App\Http\Controllers\Controller;
+use App\Models\InventoryTransaction;
+use App\Models\Product;
+use App\Models\Supplier;
+use App\Services\InventoryService;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
+
+class InventoryController extends Controller
+{
+    /**
+     * Display inventory monitoring, operation forms, and transaction history for staff.
+     */
+    public function index(Request $request, InventoryService $inventoryService)
+    {
+        $search = $request->input('search');
+        $historyType = $request->input('history_type', 'all');
+
+        // Aggregated stock list â€” consolidates duplicate product records
+        $stockListQuery = Product::leftJoin('suppliers', 'products.supplier_id', '=', 'suppliers.id')
+            ->leftJoin('categories', 'products.category_id', '=', 'categories.id')
+            ->select(
+                DB::raw('MIN(products.id) as id'),
+                'products.product_name',
+                'products.brand',
+                'products.category_id',
+                DB::raw("COALESCE(categories.name, 'Uncategorized') as category"),
+                'products.supplier_id',
+                'suppliers.supplier_name',
+                DB::raw("COALESCE(suppliers.supplier_name, 'Unassigned') as supplier"),
+                DB::raw('SUM(products.stock_quantity) as total_stock'),
+                DB::raw('MIN(products.low_stock_threshold) as low_stock_threshold'),
+                'products.purchase_price',
+                DB::raw('MIN(CASE WHEN products.stock_quantity > 0 THEN products.expiration_date ELSE NULL END) as nearest_expiry'),
+                DB::raw('COUNT(*) as record_count')
+            )
+            ->groupBy(
+                'products.product_name',
+                'products.brand',
+                'products.category_id',
+                'categories.name',
+                'products.supplier_id',
+                'suppliers.supplier_name',
+                'products.purchase_price'
+            )
+            ->orderBy('products.product_name');
+
+        if ($search) {
+            $stockListQuery->where(function ($q) use ($search) {
+                $q->where('products.product_name', 'like', '%' . $search . '%')
+                  ->orWhere('products.brand', 'like', '%' . $search . '%')
+                  ->orWhere('categories.name', 'like', '%' . $search . '%');
+            });
+        }
+
+        $stockList = $stockListQuery->paginate(10)->withQueryString();
+
+        $metrics = $inventoryService->getMetrics();
+        $totalProducts      = $metrics['totalProducts'];
+        $totalStockUnits    = $metrics['totalStockUnits'];
+        $lowStockProducts   = $metrics['lowStockCount'];
+        $outOfStockProducts = $metrics['outOfStockCount'];
+        $expiredProducts    = $metrics['expiredCount'];
+
+        $products  = Product::with('supplier')->orderBy('product_name', 'asc')->get();
+        $suppliers = Supplier::orderBy('supplier_name', 'asc')->get();
+
+        $transactions = InventoryTransaction::with(['product', 'user', 'supplier'])
+            ->when(in_array($historyType, ['stock_in', 'stock_out'], true), function ($q) use ($historyType) {
+                $q->where('transaction_type', $historyType);
+            })
+            ->latest()
+            ->paginate(10, ['*'], 'history_page')
+            ->withQueryString();
+
+        return view('staff.inventory.index', compact(
+            'stockList',
+            'search',
+            'historyType',
+            'totalProducts',
+            'totalStockUnits',
+            'lowStockProducts',
+            'outOfStockProducts',
+            'expiredProducts',
+            'products',
+            'suppliers',
+            'transactions'
+        ));
+    }
+
+    /**
+     * Record received stock (Stock-In) by Staff.
+     */
+    public function stockIn(Request $request, InventoryService $inventoryService)
+    {
+        $validated = $request->validate([
+            'product_id'      => ['required', 'exists:products,id'],
+            'quantity'        => ['required', 'integer', 'min:1'],
+            'supplier_id'     => ['nullable', 'exists:suppliers,id'],
+            'expiration_date' => ['nullable', 'date'],
+            'remarks'         => ['required', 'string', 'max:255'],
+        ]);
+
+        $inventoryService->recordStockIn(
+            productId: (int) $validated['product_id'],
+            quantity: (int) $validated['quantity'],
+            userId: Auth::id(),
+            supplierId: !empty($validated['supplier_id']) ? (int) $validated['supplier_id'] : null,
+            remarks: $validated['remarks'],
+            expirationDate: $validated['expiration_date'] ?? null
+        );
+
+        return redirect()->back(fallback: route('staff.inventory.index'))
+            ->with('success', "Stock-In of {$validated['quantity']} unit(s) recorded successfully!");
+    }
+
+    /**
+     * Record Stock-Out (Purchased at Gym, Damaged, Expired, Missing, Other) by Staff.
+     */
+    public function stockOut(Request $request, InventoryService $inventoryService)
+    {
+        $validated = $request->validate([
+            'product_id' => ['required', 'exists:products,id'],
+            'quantity'   => ['required', 'integer', 'min:1'],
+            'reason'     => ['required', 'string', 'in:Purchased at Gym,Damaged / Spoiled,Expired Stock,Missing / Lost,Other'],
+            'remarks'    => ['required', 'string', 'max:200'],
+        ]);
+
+        $formattedRemarks = Str::limit("[{$validated['reason']}] {$validated['remarks']}", 255, '');
+
+        $inventoryService->recordStockOut(
+            productId: (int) $validated['product_id'],
+            quantity: (int) $validated['quantity'],
+            userId: Auth::id(),
+            remarks: $formattedRemarks
+        );
+
+        return redirect()->back(fallback: route('staff.inventory.index'))
+            ->with('success', "Stock-Out ({$validated['reason']}) of {$validated['quantity']} unit(s) recorded successfully!");
+    }
+
+    /**
+     * Record a physical-count Stock Adjustment by Staff via InventoryService::adjustStock().
+     */
+    public function adjust(Request $request, InventoryService $inventoryService)
+    {
+        $validated = $request->validate([
+            'product_id'   => ['required', 'exists:products,id'],
+            'new_quantity' => ['required', 'integer', 'min:0'],
+            'reason'       => ['required', 'string', 'in:Physical Count Discrepancy,Damaged / Expired Reconciliation,Missing Stock Reconciliation,System Entry Correction'],
+            'remarks'      => ['required', 'string', 'max:160'],
+        ]);
+
+        /** @var Product $product */
+        $product = Product::findOrFail((int) $validated['product_id']);
+        $oldQuantity = (int) $product->stock_quantity;
+        $newQuantity = (int) $validated['new_quantity'];
+
+        $formattedRemarks = Str::limit(
+            "[Adjustment: {$validated['reason']}] {$validated['remarks']} (from {$oldQuantity} to {$newQuantity})",
+            255,
+            ''
+        );
+
+        $tx = $inventoryService->adjustStock(
+            product: $product,
+            newQuantity: $newQuantity,
+            userId: Auth::id(),
+            remarks: $formattedRemarks
+        );
+
+        if ($tx === null) {
+            return redirect()->back(fallback: route('staff.inventory.index'))
+                ->withErrors(['new_quantity' => "New physical count ({$newQuantity}) matches current stock. No adjustment recorded."]);
+        }
+
+        return redirect()->back(fallback: route('staff.inventory.index'))
+            ->with('success', "Stock adjustment ({$validated['reason']}) recorded: {$product->product_name} updated from {$oldQuantity} to {$newQuantity} units.");
+    }
+}
