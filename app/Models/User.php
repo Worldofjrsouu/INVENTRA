@@ -21,6 +21,10 @@ class User extends Authenticatable
      */
     protected $fillable = [
         'name',
+        'first_name',
+        'middle_name',
+        'last_name',
+        'name_suffix',
         'email',
         'password',
         'role',
@@ -52,6 +56,31 @@ class User extends Authenticatable
     }
 
 
+
+    public function isAdmin(): bool
+    {
+        return $this->role === 'admin';
+    }
+
+    public function isStaff(): bool
+    {
+        return $this->role === 'staff';
+    }
+
+    public function isProcurement(): bool
+    {
+        return $this->role === 'procurement';
+    }
+
+    public function roleLabel(): string
+    {
+        return match ($this->role) {
+            'admin' => 'Admin',
+            'procurement' => 'Procurement Officer',
+            'staff' => 'Inventory Staff',
+            default => ucfirst((string) $this->role),
+        };
+    }
 
     /**
      * Relationship: Inventory transactions logged or authorized by this user.

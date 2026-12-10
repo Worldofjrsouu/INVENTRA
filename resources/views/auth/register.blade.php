@@ -373,9 +373,7 @@
 <body>
 
 @php
-    $hasAdmin = $hasAdmin ?? true;
-    $selectedAccountType = old('account_type', 'staff');
-    $showAdminCode = $selectedAccountType === 'admin' && $hasAdmin;
+    $hasAdmin = $hasAdmin ?? false;
 @endphp
 
 <div class="auth-theme-toggle">
@@ -396,155 +394,184 @@
     </div>
 
     <div class="welcome">
-        <h3 id="registerHeading">{{ $selectedAccountType === 'admin' ? ($hasAdmin ? 'Create Admin Account' : 'First Admin Setup') : 'Create Staff Account' }}</h3>
+        <h3 id="registerHeading">{{ $hasAdmin ? 'Public Registration Disabled' : 'First Admin Setup' }}</h3>
         <p id="registerSubheading">
-            @if($selectedAccountType === 'admin')
-                {{ $hasAdmin
-                    ? 'Requires a single-use, 15-minute authorization code from an existing Admin.'
-                    : 'No Administrator exists yet. Create the initial Admin account without an authorization code.' }}
+            @if($hasAdmin)
+                All Admin, Inventory Staff, and Procurement Officer accounts are created by an Administrator through User Account Management.
             @else
-                Set up your credentials for daily supplement inventory operations.
+                No Administrator exists yet. Create the initial Admin account to initialize INVENTRA.
             @endif
         </p>
     </div>
 
-    <!-- UNIFIED ACCOUNT TYPE SELECTOR -->
-    <div class="role-tabs" role="tablist" aria-label="Account Registration Type">
-        <button type="button" class="role-tab-btn {{ $selectedAccountType !== 'admin' ? 'active' : '' }}" id="tabStaffBtn" onclick="selectAccountType('staff')">
-            <i data-lucide="user" style="width: 15px; height: 15px;"></i> Staff Account
-        </button>
-        <button type="button" class="role-tab-btn {{ $selectedAccountType === 'admin' ? 'active' : '' }}" id="tabAdminBtn" onclick="selectAccountType('admin')">
-            <i data-lucide="shield-alert" style="width: 15px; height: 15px;"></i> Admin Account
-        </button>
-    </div>
-
-    <div class="staff-notice" id="staffNoticeBox" style="display: {{ $selectedAccountType !== 'admin' ? 'flex' : 'none' }};">
-        <i data-lucide="info" style="width: 17px; height: 17px; color: #2563eb; flex-shrink: 0; margin-top: 1px;"></i>
-        <div>
-            <strong>Staff Registration:</strong> New staff accounts start as pending until activated by an Administrator.
-        </div>
-    </div>
-
-    <div class="admin-notice" id="adminNoticeBox" style="display: {{ $selectedAccountType === 'admin' ? 'flex' : 'none' }};">
-        <i data-lucide="key-round" style="width: 17px; height: 17px; color: #d97706; flex-shrink: 0; margin-top: 1px;"></i>
-        <div>
-            @if($hasAdmin)
-                <strong>Admin Authorization Required:</strong> Enter an Admin-generated single-use authorization code (expires after 15 minutes).
-            @else
-                <strong>First Admin Setup:</strong> No Administrator account exists yet. You can create the initial Admin account without a code. Once created, future Admin registrations will require an authorization code.
-            @endif
-        </div>
-    </div>
-
-    @if(isset($errors) && $errors->any())
-        <div class="error">
-            @foreach($errors->all() as $error)
-                <p>{{ $error }}</p>
-            @endforeach
-        </div>
-    @endif
-
-    <form action="{{ route('register.store') }}" method="POST" id="registerForm">
-        @csrf
-        <input type="hidden" name="account_type" id="accountTypeInput" value="{{ $selectedAccountType }}">
-
-        <div class="form-group">
-            <label for="name">Full Name</label>
-            <input
-                type="text"
-                id="name"
-                name="name"
-                value="{{ old('name') }}"
-                placeholder="Enter your full name"
-                autocomplete="name"
-                class="{{ (isset($errors) && $errors->has('name')) ? 'is-invalid' : '' }}"
-                required
-            >
-            @if(isset($errors) && $errors->has('name'))
-                <div class="field-error">{{ $errors->first('name') }}</div>
-            @endif
-        </div>
-
-        <div class="form-group">
-            <label for="email">Email Address</label>
-            <input
-                type="email"
-                id="email"
-                name="email"
-                value="{{ old('email') }}"
-                placeholder="you@example.com"
-                autocomplete="email"
-                class="{{ (isset($errors) && $errors->has('email')) ? 'is-invalid' : '' }}"
-                required
-            >
-            @if(isset($errors) && $errors->has('email'))
-                <div class="field-error">{{ $errors->first('email') }}</div>
-            @endif
-        </div>
-
-        <div class="form-group" id="adminCodeGroup" style="display: {{ $showAdminCode ? 'block' : 'none' }};">
-            <label for="admin_authorization_code">Admin Authorization Code *</label>
-            <input
-                type="text"
-                id="admin_authorization_code"
-                name="admin_authorization_code"
-                value="{{ old('admin_authorization_code') }}"
-                placeholder="e.g. ADM-XXXX-XXXX"
-                autocomplete="off"
-                class="{{ (isset($errors) && $errors->has('admin_authorization_code')) ? 'is-invalid' : '' }}"
-                {{ $showAdminCode ? 'required' : 'disabled' }}
-            >
-            @if(isset($errors) && $errors->has('admin_authorization_code'))
-                <div class="field-error">{{ $errors->first('admin_authorization_code') }}</div>
-            @endif
-        </div>
-
-        <div class="form-group">
-            <label for="password">Password</label>
-            <div class="input-wrap">
-                <input
-                    type="password"
-                    id="password"
-                    name="password"
-                    placeholder="Minimum 8 characters"
-                    autocomplete="new-password"
-                    minlength="8"
-                    class="has-toggle {{ (isset($errors) && $errors->has('password')) ? 'is-invalid' : '' }}"
-                    required
-                >
-                <button type="button" class="toggle-pw-btn" onclick="togglePasswordVisibility('password', this)" aria-label="Show or hide password">
-                    <i data-lucide="eye" style="width: 18px; height: 18px;"></i>
-                </button>
-            </div>
-            @if(isset($errors) && $errors->has('password'))
-                <div class="field-error">{{ $errors->first('password') }}</div>
-            @endif
-        </div>
-
-        <div class="form-group">
-            <label for="password_confirmation">Confirm Password</label>
-            <div class="input-wrap">
-                <input
-                    type="password"
-                    id="password_confirmation"
-                    name="password_confirmation"
-                    placeholder="Re-enter password"
-                    autocomplete="new-password"
-                    minlength="8"
-                    class="has-toggle"
-                    required
-                >
-                <button type="button" class="toggle-pw-btn" onclick="togglePasswordVisibility('password_confirmation', this)" aria-label="Show or hide confirm password">
-                    <i data-lucide="eye" style="width: 18px; height: 18px;"></i>
-                </button>
+    @if($hasAdmin)
+        <div class="admin-notice" style="display: flex;">
+            <i data-lucide="shield-check" style="width: 17px; height: 17px; color: #2563eb; flex-shrink: 0; margin-top: 1px;"></i>
+            <div>
+                <strong>Admin-Managed Accounts:</strong> Public self-registration for employee accounts is disabled. Please sign in or contact your system Administrator to have your account created.
             </div>
         </div>
 
-        <button type="submit" class="register-button" id="registerSubmitBtn">
-            <span id="registerBtnLabel">{{ $selectedAccountType === 'admin' ? 'Create Admin Account' : 'Create Staff Account' }}</span>
+        <a href="{{ route('login') }}" class="register-button" style="text-decoration: none;">
+            <span>Proceed to Sign In</span>
             <i data-lucide="arrow-right" style="width: 16px; height: 16px;"></i>
-        </button>
-    </form>
+        </a>
+    @else
+        <div class="admin-notice" style="display: flex;">
+            <i data-lucide="key-round" style="width: 17px; height: 17px; color: #d97706; flex-shrink: 0; margin-top: 1px;"></i>
+            <div>
+                <strong>First Admin Setup:</strong> No Administrator account exists yet. Create the initial Admin account below. Once created, public registration is automatically disabled and all accounts are managed inside User Account Management.
+            </div>
+        </div>
+
+        @if(isset($errors) && $errors->any())
+            <div class="error">
+                @foreach($errors->all() as $error)
+                    <p>{{ $error }}</p>
+                @endforeach
+            </div>
+        @endif
+
+        <form action="{{ route('register.store') }}" method="POST" id="registerForm">
+            @csrf
+            <input type="hidden" name="account_type" id="accountTypeInput" value="admin">
+
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px;">
+                <div class="form-group">
+                    <label for="first_name">First Name *</label>
+                    <input
+                        type="text"
+                        id="first_name"
+                        name="first_name"
+                        value="{{ old('first_name') }}"
+                        placeholder="First name"
+                        autocomplete="given-name"
+                        class="{{ (isset($errors) && $errors->has('first_name')) ? 'is-invalid' : '' }}"
+                        required
+                    >
+                    @if(isset($errors) && $errors->has('first_name'))
+                        <div class="field-error">{{ $errors->first('first_name') }}</div>
+                    @endif
+                </div>
+
+                <div class="form-group">
+                    <label for="middle_name">Middle Name (Optional)</label>
+                    <input
+                        type="text"
+                        id="middle_name"
+                        name="middle_name"
+                        value="{{ old('middle_name') }}"
+                        placeholder="Middle name"
+                        autocomplete="additional-name"
+                        class="{{ (isset($errors) && $errors->has('middle_name')) ? 'is-invalid' : '' }}"
+                    >
+                    @if(isset($errors) && $errors->has('middle_name'))
+                        <div class="field-error">{{ $errors->first('middle_name') }}</div>
+                    @endif
+                </div>
+            </div>
+
+            <div style="display:grid; grid-template-columns:2fr 1fr; gap:12px;">
+                <div class="form-group">
+                    <label for="last_name">Last Name *</label>
+                    <input
+                        type="text"
+                        id="last_name"
+                        name="last_name"
+                        value="{{ old('last_name') }}"
+                        placeholder="Last name"
+                        autocomplete="family-name"
+                        class="{{ (isset($errors) && $errors->has('last_name')) ? 'is-invalid' : '' }}"
+                        required
+                    >
+                    @if(isset($errors) && $errors->has('last_name'))
+                        <div class="field-error">{{ $errors->first('last_name') }}</div>
+                    @endif
+                </div>
+
+                <div class="form-group">
+                    <label for="name_suffix">Suffix (Optional)</label>
+                    <select
+                        id="name_suffix"
+                        name="name_suffix"
+                        class="{{ (isset($errors) && $errors->has('name_suffix')) ? 'is-invalid' : '' }}"
+                        style="width:100%; padding:12px 12px; border:1px solid var(--input-border); border-radius:10px; font-size:15px; background:var(--input-bg); color:var(--input-text);"
+                    >
+                        <option value="">None</option>
+                        @foreach(['Jr.', 'Sr.', 'II', 'III', 'IV'] as $suffix)
+                            <option value="{{ $suffix }}" {{ old('name_suffix') === $suffix ? 'selected' : '' }}>{{ $suffix }}</option>
+                        @endforeach
+                    </select>
+                    @if(isset($errors) && $errors->has('name_suffix'))
+                        <div class="field-error">{{ $errors->first('name_suffix') }}</div>
+                    @endif
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label for="email">Email Address</label>
+                <input
+                    type="email"
+                    id="email"
+                    name="email"
+                    value="{{ old('email') }}"
+                    placeholder="you@example.com"
+                    autocomplete="email"
+                    class="{{ (isset($errors) && $errors->has('email')) ? 'is-invalid' : '' }}"
+                    required
+                >
+                @if(isset($errors) && $errors->has('email'))
+                    <div class="field-error">{{ $errors->first('email') }}</div>
+                @endif
+            </div>
+
+            <div class="form-group">
+                <label for="password">Password</label>
+                <div class="input-wrap">
+                    <input
+                        type="password"
+                        id="password"
+                        name="password"
+                        placeholder="Minimum 8 characters"
+                        autocomplete="new-password"
+                        minlength="8"
+                        class="has-toggle {{ (isset($errors) && $errors->has('password')) ? 'is-invalid' : '' }}"
+                        required
+                    >
+                    <button type="button" class="toggle-pw-btn" onclick="togglePasswordVisibility('password', this)" aria-label="Show or hide password">
+                        <i data-lucide="eye" style="width: 18px; height: 18px;"></i>
+                    </button>
+                </div>
+                @if(isset($errors) && $errors->has('password'))
+                    <div class="field-error">{{ $errors->first('password') }}</div>
+                @endif
+            </div>
+
+            <div class="form-group">
+                <label for="password_confirmation">Confirm Password</label>
+                <div class="input-wrap">
+                    <input
+                        type="password"
+                        id="password_confirmation"
+                        name="password_confirmation"
+                        placeholder="Re-enter password"
+                        autocomplete="new-password"
+                        minlength="8"
+                        class="has-toggle"
+                        required
+                    >
+                    <button type="button" class="toggle-pw-btn" onclick="togglePasswordVisibility('password_confirmation', this)" aria-label="Show or hide confirm password">
+                        <i data-lucide="eye" style="width: 18px; height: 18px;"></i>
+                    </button>
+                </div>
+            </div>
+
+            <button type="submit" class="register-button" id="registerSubmitBtn">
+                <span id="registerBtnLabel">Create Initial Admin Account</span>
+                <i data-lucide="arrow-right" style="width: 16px; height: 16px;"></i>
+            </button>
+        </form>
+    @endif
 
     <div class="links">
         Already have an account?

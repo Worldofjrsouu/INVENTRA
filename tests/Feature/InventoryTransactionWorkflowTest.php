@@ -33,6 +33,10 @@ class InventoryTransactionWorkflowTest extends TestCase
             Schema::create('users', function (Blueprint $table) {
                 $table->id();
                 $table->string('name');
+                $table->string('first_name')->nullable();
+                $table->string('middle_name')->nullable();
+                $table->string('last_name')->nullable();
+                $table->string('name_suffix')->nullable();
                 $table->string('email')->unique();
                 $table->timestamp('email_verified_at')->nullable();
                 $table->string('password');
@@ -155,8 +159,8 @@ class InventoryTransactionWorkflowTest extends TestCase
             [
                 'name'     => 'Test Admin',
                 'password' => bcrypt('password123'),
-                'role'     => 'admin',
-                'status'   => 'active',
+                'role' => 'admin',
+                'status' => 'active',
             ]
         );
 
@@ -165,8 +169,8 @@ class InventoryTransactionWorkflowTest extends TestCase
             [
                 'name'     => 'Test Staff',
                 'password' => bcrypt('password123'),
-                'role'     => 'staff',
-                'status'   => 'active',
+                'role' => 'staff',
+                'status' => 'active',
             ]
         );
     }
@@ -225,6 +229,7 @@ class InventoryTransactionWorkflowTest extends TestCase
         $response = $this->actingAs($this->admin)->post(route('inventory.stock-out'), [
             'product_id' => $this->product->id,
             'quantity'   => 8,
+            'reason'     => 'Dispensed / Gym Use',
             'remarks'    => 'Issued to gym floor for members',
         ]);
 
@@ -239,8 +244,34 @@ class InventoryTransactionWorkflowTest extends TestCase
             'user_id'          => $this->admin->id,
             'transaction_type' => 'stock_out',
             'quantity'         => 8,
-            'remarks'          => 'Issued to gym floor for members',
+            'remarks'          => '[Dispensed / Gym Use] Issued to gym floor for members',
         ]);
+    }
+
+    public function test_admin_stock_out_requires_reason_and_remarks_and_product_edit_preserves_stock(): void
+    {
+        // Admin stock-out without reason or remarks is rejected
+        $this->actingAs($this->admin)->post(route('inventory.stock-out'), [
+            'product_id' => $this->product->id,
+            'quantity'   => 2,
+        ])->assertSessionHasErrors(['reason', 'remarks']);
+
+        $this->assertEquals(20, $this->product->fresh()->stock_quantity);
+
+        // Product edit form cannot silently overwrite stock_quantity
+        $this->actingAs($this->admin)->put(route('products.update', $this->product->id), [
+            'product_name'        => 'Gold Standard Whey Protein Updated',
+            'brand'               => 'Optimum Nutrition',
+            'category_id'         => $this->category->id,
+            'supplier_id'         => $this->supplier->id,
+            'purchase_price'      => 2100.00,
+            'stock_quantity'      => 999,
+            'low_stock_threshold' => 12,
+        ])->assertRedirect(route('products.index'));
+
+        $this->product->refresh();
+        $this->assertEquals('Gold Standard Whey Protein Updated', $this->product->product_name);
+        $this->assertEquals(20, $this->product->stock_quantity);
     }
 
     public function test_stock_out_prevents_negative_inventory_quantities(): void
@@ -249,6 +280,7 @@ class InventoryTransactionWorkflowTest extends TestCase
         $response = $this->actingAs($this->admin)->post(route('inventory.stock-out'), [
             'product_id' => $this->product->id,
             'quantity'   => 25,
+            'reason'     => 'Damaged / Spoiled',
             'remarks'    => 'Attempted overdraft',
         ]);
 
@@ -301,7 +333,7 @@ class InventoryTransactionWorkflowTest extends TestCase
         $expiredOutOfStock->delete();
     }
 
-    public function test_public_registration_creates_inactive_staff_account(): void
+    public function test_public_registration_blocks_staff_and_inactive_staff_cannot_login(): void
     {
         $response = $this->post(route('register.store'), [
             'name'                  => 'Pending Staff User',
@@ -310,8 +342,20 @@ class InventoryTransactionWorkflowTest extends TestCase
             'password_confirmation' => 'password1234',
         ]);
 
-        $response->assertRedirect('/login');
-        $response->assertSessionHas('success');
+        $response->assertSessionHasErrors(['account_type']);
+        $this->assertDatabaseMissing('users', ['email' => 'pending_staff@example.com']);
+
+        // Admin-created inactive Staff account is still rejected at login
+        $this->actingAs($this->admin)->post(route('admin.staff.store'), [
+            'name'                  => 'Pending Staff User',
+            'email'                 => 'pending_staff@example.com',
+            'role'                  => 'staff',
+            'status'                => 'inactive',
+            'password'              => 'password1234',
+            'password_confirmation' => 'password1234',
+        ])->assertRedirect(route('admin.staff.index'));
+
+        $this->post('/logout');
 
         $user = User::where('email', 'pending_staff@example.com')->first();
         $this->assertNotNull($user);

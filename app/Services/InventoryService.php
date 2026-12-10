@@ -3,7 +3,9 @@
 namespace App\Services;
 
 use App\Models\Product;
+use App\Models\ReplenishmentRequest;
 use App\Models\Supplier;
+use App\Models\SupplierDelivery;
 use App\Models\InventoryTransaction;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -84,9 +86,11 @@ class InventoryService
         $metrics = $this->getMetrics();
         $items = [];
 
-        $inventoryRoute = ($userRole === 'staff')
-            ? route('staff.inventory.index')
-            : (route('inventory.index'));
+        $inventoryRoute = match ($userRole) {
+            'staff' => route('staff.inventory.index'),
+            'procurement' => route('procurement.reports.index'),
+            default => route('inventory.index'),
+        };
 
         if ($metrics['outOfStockCount'] > 0) {
             $items[] = [
@@ -229,6 +233,120 @@ class InventoryService
                 'quantity'         => $absDiff,
                 'remarks'          => $remarks ?: "Manual inventory reconciliation (adjusted from {$oldQuantity} to {$newQuantity})",
             ]);
+        });
+    }
+
+    /**
+     * Atomically verify and confirm physical receipt of a supplier delivery (Staff only).
+     * Creates exactly one stock_in transaction, updates product stock, prevents duplicate confirmation,
+     * and marks the delivery as received only after stock-in succeeds.
+     */
+    public function confirmSupplierDeliveryReceipt(
+        int $deliveryId,
+        int $actualQuantity,
+        int $staffUserId,
+        ?string $discrepancyNotes = null,
+        ?string $expirationDate = null,
+        ?string $remarks = null
+    ): SupplierDelivery {
+        if ($actualQuantity <= 0) {
+            throw ValidationException::withMessages([
+                'actual_received_quantity' => 'Verified received quantity must be at least 1 unit. Zero-unit and negative receipts are not permitted.',
+            ]);
+        }
+
+        return DB::transaction(function () use ($deliveryId, $actualQuantity, $staffUserId, $discrepancyNotes, $expirationDate, $remarks) {
+            /** @var SupplierDelivery $delivery */
+            $delivery = SupplierDelivery::where('id', $deliveryId)->lockForUpdate()->firstOrFail();
+
+            if ($delivery->isReceived()) {
+                throw ValidationException::withMessages([
+                    'delivery' => 'This supplier delivery has already been physically verified and received.',
+                ]);
+            }
+
+            if ($actualQuantity > (int) $delivery->expected_quantity) {
+                throw ValidationException::withMessages([
+                    'actual_received_quantity' => "Actual received quantity ({$actualQuantity}) cannot exceed the planned delivery quantity ({$delivery->expected_quantity}).",
+                ]);
+            }
+
+            // Lock parent ReplenishmentRequest when linked to prevent cumulative over-receipt across concurrent shipments.
+            if ($delivery->replenishment_request_id !== null && Schema::hasTable('replenishment_requests')) {
+                /** @var ReplenishmentRequest $repRequest */
+                $repRequest = ReplenishmentRequest::where('id', $delivery->replenishment_request_id)
+                    ->lockForUpdate()
+                    ->firstOrFail();
+
+                $alreadyReceived = (int) SupplierDelivery::where('replenishment_request_id', $repRequest->id)
+                    ->whereIn('status', SupplierDelivery::COMPLETED_STATUSES)
+                    ->sum('actual_received_quantity');
+
+                if ($alreadyReceived + $actualQuantity > (int) $repRequest->quantity) {
+                    $remainingAllowed = max(0, (int) $repRequest->quantity - $alreadyReceived);
+                    throw ValidationException::withMessages([
+                        'actual_received_quantity' => "Receiving {$actualQuantity} unit(s) would exceed the approved replenishment request quantity ({$remainingAllowed} unit(s) remaining out of {$repRequest->quantity}).",
+                    ]);
+                }
+            }
+
+            $isShortDelivery = $actualQuantity < (int) $delivery->expected_quantity;
+            $cleanDiscrepancy = trim((string) ($discrepancyNotes ?? ''));
+            if ($isShortDelivery && $cleanDiscrepancy === '') {
+                throw ValidationException::withMessages([
+                    'discrepancy_notes' => 'Discrepancy notes are required when actual received quantity differs from planned delivery quantity.',
+                ]);
+            }
+
+            /** @var Product $product */
+            $product = Product::where('id', $delivery->product_id)->lockForUpdate()->firstOrFail();
+
+            $product->stock_quantity += $actualQuantity;
+            if ($expirationDate) {
+                $product->expiration_date = $expirationDate;
+            }
+            if ($delivery->supplier_id && !$product->supplier_id) {
+                $product->supplier_id = $delivery->supplier_id;
+            }
+            $product->save();
+
+            $refPart = $delivery->supplier_reference ? " [Ref: {$delivery->supplier_reference}]" : '';
+            $txRemark = trim((string) ($remarks ?? ''));
+            if ($txRemark === '') {
+                $label = $isShortDelivery ? 'partially verified' : 'verified';
+                $txRemark = "Supplier delivery #{$delivery->id}{$refPart} {$label} (Planned: {$delivery->expected_quantity}, Received: {$actualQuantity})";
+            }
+            if ($cleanDiscrepancy !== '') {
+                $txRemark .= " | Discrepancy: {$cleanDiscrepancy}";
+            }
+
+            $transaction = InventoryTransaction::create([
+                'product_id'       => $product->id,
+                'user_id'          => $staffUserId,
+                'supplier_id'      => $delivery->supplier_id ?: $product->supplier_id,
+                'transaction_type' => 'stock_in',
+                'quantity'         => $actualQuantity,
+                'remarks'          => $txRemark,
+            ]);
+
+            $updatePayload = [
+                'status'                   => $isShortDelivery ? SupplierDelivery::STATUS_PARTIALLY_RECEIVED : SupplierDelivery::STATUS_RECEIVED,
+                'actual_received_quantity' => $actualQuantity,
+                'discrepancy_notes'        => $cleanDiscrepancy !== '' ? $cleanDiscrepancy : $delivery->discrepancy_notes,
+                'received_by'              => $staffUserId,
+                'received_at'              => now(),
+                'inventory_transaction_id' => $transaction->id,
+            ];
+
+            if (Schema::hasColumn('supplier_deliveries', 'discrepancy_status')) {
+                $updatePayload['discrepancy_status'] = $isShortDelivery
+                    ? SupplierDelivery::DISCREPANCY_OPEN
+                    : SupplierDelivery::DISCREPANCY_NONE;
+            }
+
+            $delivery->update($updatePayload);
+
+            return $delivery->fresh(['supplier', 'product', 'creator', 'receiver', 'inventoryTransaction']);
         });
     }
 }

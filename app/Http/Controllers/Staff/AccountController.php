@@ -34,7 +34,6 @@ class AccountController extends Controller
                 'max:255',
                 Rule::unique('users', 'email')->ignore($user->id),
             ],
-            'position' => ['nullable', 'string', 'max:100'],
         ]);
 
         $user->update($validated);

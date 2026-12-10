@@ -5,12 +5,14 @@ namespace App\Http\Controllers;
 use App\Models\AdminAuthorizationCode;
 use App\Models\Product;
 use App\Services\InventoryService;
+use App\Services\DashboardQueueService;
 use Illuminate\Support\Facades\Schema;
 
 class DashboardController extends Controller
 {
-    public function index(InventoryService $inventoryService)
+    public function index(InventoryService $inventoryService, DashboardQueueService $queueService)
     {
+        $actionQueue = $queueService->forAdmin();
         $metrics = $inventoryService->getMetrics();
 
         $totalProducts     = $metrics['totalProducts'];
@@ -53,7 +55,8 @@ class DashboardController extends Controller
             'retailValue',
             'recentProducts',
             'criticalStockList',
-            'authorizationCodes'
+            'authorizationCodes',
+            'actionQueue'
         ));
     }
 }

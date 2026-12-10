@@ -34,4 +34,12 @@ class Supplier extends Model
     {
         return $this->hasMany(InventoryTransaction::class, 'supplier_id');
     }
+
+    /**
+     * Relationship: Supplier delivery monitoring records associated with this supplier.
+     */
+    public function supplierDeliveries(): HasMany
+    {
+        return $this->hasMany(SupplierDelivery::class, 'supplier_id');
+    }
 }

@@ -5,6 +5,8 @@ namespace Tests\Feature;
 use App\Models\Category;
 use App\Models\InventoryTransaction;
 use App\Models\Product;
+use App\Models\Supplier;
+use App\Models\SupplierDelivery;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -76,5 +78,90 @@ class ProductDeletionTest extends TestCase
 
         $response->assertRedirect(route('staff.dashboard'));
         $this->assertDatabaseHas('products', ['id' => $product->id, 'deleted_at' => null]);
+    }
+
+    public function test_admin_archives_product_referenced_by_pending_and_completed_deliveries(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin', 'status' => 'active']);
+        $procurement = User::factory()->create(['role' => 'procurement', 'status' => 'active']);
+        $category = Category::create(['name' => 'Amino Acids', 'slug' => 'amino-acids']);
+        $supplier = Supplier::create(['supplier_name' => 'Apex Supply']);
+
+        $pendingProduct = Product::create([
+            'product_name'        => 'Pending Delivery BCAA',
+            'category_id'         => $category->id,
+            'supplier_id'         => $supplier->id,
+            'purchase_price'      => 800,
+            'stock_quantity'      => 0,
+            'low_stock_threshold' => 5,
+        ]);
+
+        SupplierDelivery::create([
+            'supplier_id'            => $supplier->id,
+            'product_id'             => $pendingProduct->id,
+            'expected_quantity'      => 10,
+            'expected_delivery_date' => now()->addDays(2)->toDateString(),
+            'status'                 => SupplierDelivery::STATUS_PENDING,
+            'created_by'             => $procurement->id,
+        ]);
+
+        $this->actingAs($admin)->delete(route('products.destroy', $pendingProduct))
+            ->assertRedirect(route('products.index'))
+            ->assertSessionHas('success');
+        $this->assertSoftDeleted('products', ['id' => $pendingProduct->id]);
+
+        $completedProduct = Product::create([
+            'product_name'        => 'Completed Delivery BCAA',
+            'category_id'         => $category->id,
+            'supplier_id'         => $supplier->id,
+            'purchase_price'      => 850,
+            'stock_quantity'      => 15,
+            'low_stock_threshold' => 5,
+        ]);
+
+        SupplierDelivery::create([
+            'supplier_id'              => $supplier->id,
+            'product_id'               => $completedProduct->id,
+            'expected_quantity'        => 15,
+            'actual_received_quantity' => 15,
+            'expected_delivery_date'   => now()->toDateString(),
+            'status'                   => SupplierDelivery::STATUS_RECEIVED,
+            'created_by'               => $procurement->id,
+            'received_by'              => $admin->id,
+            'received_at'              => now(),
+        ]);
+
+        $this->actingAs($admin)->delete(route('products.destroy', $completedProduct))
+            ->assertRedirect(route('products.index'))
+            ->assertSessionHas('success');
+        $this->assertSoftDeleted('products', ['id' => $completedProduct->id]);
+    }
+
+    public function test_historical_inventory_transaction_preserves_archived_product_relationship(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin', 'status' => 'active']);
+        $category = Category::create(['name' => 'Pre-Workout', 'slug' => 'pre-workout']);
+        $product = Product::create([
+            'product_name'        => 'Archived Pre-Workout',
+            'category_id'         => $category->id,
+            'purchase_price'      => 900,
+            'stock_quantity'      => 10,
+            'low_stock_threshold' => 3,
+        ]);
+
+        $tx = InventoryTransaction::create([
+            'product_id'       => $product->id,
+            'user_id'          => $admin->id,
+            'transaction_type' => 'stock_in',
+            'quantity'         => 10,
+            'remarks'          => 'Initial batch before archive',
+        ]);
+
+        $this->actingAs($admin)->delete(route('products.destroy', $product));
+        $this->assertSoftDeleted('products', ['id' => $product->id]);
+
+        $loadedTx = InventoryTransaction::with('product')->findOrFail($tx->id);
+        $this->assertNotNull($loadedTx->product);
+        $this->assertSame('Archived Pre-Workout', $loadedTx->product->product_name);
     }
 }

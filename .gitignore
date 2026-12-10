@@ -28,4 +28,3 @@ Thumbs.db
 node_modules/
 dist/
 /backups/
-/bootstrap/cache/*.php

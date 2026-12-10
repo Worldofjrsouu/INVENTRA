@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
@@ -47,6 +47,7 @@
             --text-dark: #f8fafc;
             --text-muted: #94a3b8;
             --border: #223049;
+            color-scheme: dark;
             background: #090d16 !important;
             color: #f8fafc !important;
         }
@@ -140,6 +141,85 @@
 
         html.dark tr:hover td, body.dark-mode tr:hover td {
             background: #1b263d !important;
+        }
+
+        html.dark input, body.dark-mode input,
+        html.dark select, body.dark-mode select,
+        html.dark textarea, body.dark-mode textarea {
+            background: #1e293b !important;
+            color: #f8fafc !important;
+            border-color: #475569 !important;
+            color-scheme: dark;
+        }
+
+        html.dark select option, body.dark-mode select option {
+            background: #0f172a;
+            color: #f8fafc;
+        }
+
+        html.dark input::placeholder, body.dark-mode input::placeholder {
+            color: #94a3b8;
+        }
+
+        html.dark .sale-date, body.dark-mode .sale-date,
+        html.dark .empty, body.dark-mode .empty {
+            color: #94a3b8 !important;
+        }
+
+        /* ADMIN DASHBOARD NOTIFICATION BAR (White Mode + Dark Mode) */
+        .dash-notif-bar {
+            background: linear-gradient(90deg, #eff6ff, #f8fafc);
+            border: 1px solid #bfdbfe;
+            color: #0f172a;
+        }
+
+        .dash-notif-title {
+            color: #0f172a;
+            font-size: 15px;
+        }
+
+        .dash-notif-text {
+            color: #475569;
+            font-size: 12px;
+        }
+
+        .dash-notif-close {
+            background: transparent;
+            border: none;
+            color: #64748b;
+            cursor: pointer;
+            padding: 4px;
+            border-radius: 4px;
+            display: inline-flex;
+            align-items: center;
+        }
+
+        .dash-notif-close:hover {
+            color: #0f172a;
+            background: rgba(15, 23, 42, 0.08);
+        }
+
+        html.dark .dash-notif-bar, body.dark-mode .dash-notif-bar {
+            background: linear-gradient(90deg, #0f172a, #1e293b) !important;
+            border-color: #334155 !important;
+            color: #f8fafc !important;
+        }
+
+        html.dark .dash-notif-title, body.dark-mode .dash-notif-title {
+            color: #f8fafc !important;
+        }
+
+        html.dark .dash-notif-text, body.dark-mode .dash-notif-text {
+            color: #94a3b8 !important;
+        }
+
+        html.dark .dash-notif-close, body.dark-mode .dash-notif-close {
+            color: #94a3b8 !important;
+        }
+
+        html.dark .dash-notif-close:hover, body.dark-mode .dash-notif-close:hover {
+            color: #ffffff !important;
+            background: rgba(255, 255, 255, 0.1);
         }
 
         body {
@@ -980,7 +1060,15 @@
             table { display: block; width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
             input, select, button, .btn { max-width: 100%; min-height: 42px; font-size: 15px; }
         }
+        h1 { font-size: 28px; font-weight: 700; }
+        h2 { font-size: 18px; font-weight: 700; }
+        table td { font-size: 14px; }
+        table th { font-size: 12px; font-weight: 700; }
+        label { font-size: 14px; font-weight: 600; }
+        input, select { font-size: 15px; }
+        button, .btn { font-size: 14px; font-weight: 600; }
     </style>
+    <link rel="stylesheet" href="{{ asset('css/inventra-theme.css') }}">
 </head>
 
 <body>
@@ -989,6 +1077,15 @@
 
         <div class="brand">
             <x-inventra-logo size="sm" :showTagline="true" />
+        </div>
+
+        <div class="inv-sidebar-profile">
+            <div class="inv-sidebar-avatar">
+                {{ strtoupper(substr(Auth::user()->name, 0, 1)) }}
+            </div>
+            <span class="inv-sidebar-welcome">Welcome Back,</span>
+            <span class="inv-sidebar-username">{{ Auth::user()->name }}</span>
+            <span class="inv-sidebar-role">Administrator</span>
         </div>
 
         <div class="nav-label">MAIN MENU</div>
@@ -1004,6 +1101,11 @@
                 Products
             </a>
 
+            <a href="{{ route('categories.index') }}">
+                <span class="nav-icon"><i data-lucide="tags" style="width: 18px; height: 18px;"></i></span>
+                Categories
+            </a>
+
             <a href="{{ route('suppliers.index') }}">
                 <span class="nav-icon"><i data-lucide="truck" style="width: 18px; height: 18px;"></i></span>
                 Suppliers
@@ -1014,6 +1116,16 @@
                 Inventory
             </a>
 
+            <a href="{{ route('admin.deliveries.index') }}">
+                <span class="nav-icon"><i data-lucide="package-check" style="width: 18px; height: 18px;"></i></span>
+                Deliveries
+            </a>
+
+            <a href="{{ route('admin.replenishment-requests.index') }}">
+                <span class="nav-icon"><i data-lucide="clipboard-check" style="width: 18px; height: 18px;"></i></span>
+                Replenishment
+            </a>
+
             <a href="{{ route('reports.index') }}">
                 <span class="nav-icon"><i data-lucide="bar-chart-3" style="width: 18px; height: 18px;"></i></span>
                 Reports
@@ -1021,7 +1133,7 @@
 
             <a href="{{ route('admin.staff.index') }}">
                 <span class="nav-icon"><i data-lucide="users" style="width: 18px; height: 18px;"></i></span>
-                Staff Accounts
+                User Accounts
             </a>
 
             <a href="{{ route('settings.index') }}">
@@ -1030,8 +1142,16 @@
             </a>
         </nav>
 
-        <div class="sidebar-footer">
-            <p>GYM SUPPLEMENT INVENTORY</p>
+        <form action="{{ route('logout') }}" method="POST" class="inv-sidebar-logout-form">
+            @csrf
+            <button type="submit" class="inv-sidebar-logout-btn">
+                <i data-lucide="log-out" style="width: 17px; height: 17px;"></i>
+                <span>Log Out</span>
+            </button>
+        </form>
+
+        <div class="sidebar-footer" style="margin-top: 10px; border-top: none; padding-top: 6px;">
+            <p>INVENTRA</p>
             <p>Management System</p>
         </div>
 
@@ -1076,228 +1196,287 @@
 
         </div>
 
-        <div class="welcome-banner">
-            <h2>Welcome back, {{ Auth::user()->name }}! 👋</h2>
-            <p>
-                Here's what's happening with your gym supplement inventory today.
-                Keep your supplements organized, stocked, and expiration-monitored.
-            </p>
-        </div>
-
-        <div class="section-heading">
-            <h2>Overview</h2>
-            <span>Live database statistics</span>
-        </div>
-
-        <div class="cards">
-
-            <div class="card">
-                <div class="card-top">
-                    <h3>Total Products</h3>
-                    <div class="card-icon"><i data-lucide="package" style="width: 24px; height: 24px;"></i></div>
-                </div>
-
-                <h2>{{ $totalProducts }}</h2>
-
-                <div class="card-footer">
-                    Products registered in your system
-                </div>
-            </div>
-
-            <div class="card">
-                <div class="card-top">
-                    <h3>Total Suppliers</h3>
-                    <div class="card-icon"><i data-lucide="truck" style="width: 24px; height: 24px;"></i></div>
-                </div>
-
-                <h2>{{ $totalSuppliers }}</h2>
-
-                <div class="card-footer">
-                    Registered product suppliers
-                </div>
-            </div>
-
-            <div class="card">
-                <div class="card-top">
-                    <h3>Low Stock Products</h3>
-                    <div class="card-icon"><i data-lucide="alert-triangle" style="width: 24px; height: 24px;"></i></div>
-                </div>
-
-                <h2>{{ $lowStockProducts }}</h2>
-
-                <div class="card-footer">
-                    Products needing stock attention
-                </div>
-            </div>
-
-            <div class="card">
-                <div class="card-top">
-                    <h3>Total Stock Units</h3>
-                    <div class="card-icon"><i data-lucide="layers" style="width: 24px; height: 24px;"></i></div>
-                </div>
-
-                <h2>{{ number_format($totalStockUnits) }}</h2>
-
-                <div class="card-footer">
-                    Total supplement units across all products
-                </div>
-            </div>
-
-        </div>
+        @php
+            $dashTotal = max(0, (int) ($totalProducts ?? 0));
+            $dashLow = max(0, (int) ($lowStockProducts ?? 0));
+            $dashOut = max(0, (int) ($outOfStockCount ?? 0));
+            $dashHealthy = max(0, $dashTotal - $dashLow - $dashOut);
+            $dashDenom = max(1, $dashTotal);
+            $pctHealthy = round(($dashHealthy / $dashDenom) * 100);
+            $pctLow = round(($dashLow / $dashDenom) * 100);
+            $pctOut = round(($dashOut / $dashDenom) * 100);
+            $ringC = 2 * pi() * 48;
+            $lenHealthy = ($dashHealthy / $dashDenom) * $ringC;
+            $lenLow = ($dashLow / $dashDenom) * $ringC;
+            $lenOut = ($dashOut / $dashDenom) * $ringC;
+        @endphp
 
         <!-- NOTIFICATIONS BAR -->
         @if(isset($globalAlerts) && $globalAlerts['total'] > 0)
-        <div id="dashNotifBar" class="dash-notif-bar" style="background: linear-gradient(90deg, #0f172a, #1e293b); border-radius: 12px; padding: 14px 20px; margin-bottom: 24px; display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap; width: 100%; max-width: 100%; min-width: 0; box-sizing: border-box;">
+        <div id="dashNotifBar" class="dash-notif-bar" style="border-radius: 12px; padding: 14px 20px; margin-bottom: 22px; display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap; width: 100%; max-width: 100%; min-width: 0; box-sizing: border-box;">
             <div style="display: flex; align-items: center; gap: 12px; flex-wrap: wrap;">
-                <span style="display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 30px; border-radius: 50%; background: rgba(239,68,68,0.2); color: #ef4444;">
+                <span style="display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 30px; border-radius: 50%; background: rgba(239,68,68,0.16); color: #ef4444;">
                     <i data-lucide="bell" style="width: 16px; height: 16px;"></i>
                 </span>
-                <strong style="color: #f8fafc; font-size: 15px;">Inventory Alerts</strong>
+                <strong class="dash-notif-title">Inventory Alerts</strong>
                 @foreach($globalAlerts['items'] as $alert)
                     <span style="display: inline-block; padding: 3px 10px; border-radius: 6px; font-size: 13px; font-weight: 700; {{ $alert['level'] === 'danger' ? 'background:#fee2e2;color:#dc2626;' : ($alert['level'] === 'warning' ? 'background:#fef3c7;color:#b45309;' : 'background:#e0f2fe;color:#0369a1;') }}">
                         {{ $alert['title'] }}
                     </span>
-                    <span style="color: #94a3b8; font-size: 12px;">{{ $alert['text'] }}</span>
+                    <span class="dash-notif-text">{{ $alert['text'] }}</span>
                 @endforeach
             </div>
             <div style="display: flex; align-items: center; gap: 10px;">
-                <a href="{{ route('inventory.index') }}" style="display: inline-flex; align-items: center; gap: 5px; background: #2563eb; color: white; padding: 7px 14px; border-radius: 7px; font-size: 12px; font-weight: 700; text-decoration: none;">
+                <a href="{{ route('inventory.index') }}" style="display: inline-flex; align-items: center; gap: 5px; background: #2563eb; color: white; padding: 7px 14px; border-radius: 8px; font-size: 12px; font-weight: 700; text-decoration: none;">
                     View Inventory →
                 </a>
-                <button onclick="document.getElementById('dashNotifBar').style.display='none'" style="background: transparent; border: none; color: #94a3b8; cursor: pointer; padding: 4px; border-radius: 4px; display: inline-flex; align-items: center;">
+                <button onclick="document.getElementById('dashNotifBar').style.display='none'" class="dash-notif-close" aria-label="Dismiss inventory alerts">
                     <i data-lucide="x" style="width: 16px; height: 16px;"></i>
                 </button>
             </div>
         </div>
         @endif
 
-        <!-- CRITICAL STOCK + RECENT SUPPLEMENTS GRID -->
-        <div class="dashboard-split-grid">
+        @include('partials.action_queue', ['queue' => $actionQueue ?? null])
 
-            <!-- CRITICAL STOCK REPLENISHMENT -->
-            <div class="section" style="margin-bottom: 0;">
-                <div class="section-header">
-                    <div>
-                        <h2>⚠️ Critical Stock — Replenishment Needed</h2>
-                        <p>Supplements that are out of stock or at/below the low stock threshold</p>
+        <div class="inv-dash-grid">
+            <div class="inv-dash-main">
+
+                <!-- KPI SUMMARY TILES -->
+                <div class="inv-kpi-grid">
+                    <div class="inv-kpi-card is-blue">
+                        <div class="inv-kpi-top">
+                            <span class="inv-kpi-label">Total Products</span>
+                            <span class="inv-kpi-icon"><i data-lucide="package" style="width: 17px; height: 17px;"></i></span>
+                        </div>
+                        <div class="inv-kpi-value">{{ $totalProducts }}</div>
+                        <div class="inv-kpi-sub">Cataloged supplements</div>
                     </div>
-                    <span class="sales-badge" style="background: #fee2e2; color: #dc2626;">
-                        {{ $criticalStockList->count() }} Items
-                    </span>
+
+                    <div class="inv-kpi-card is-slate">
+                        <div class="inv-kpi-top">
+                            <span class="inv-kpi-label">Total Suppliers</span>
+                            <span class="inv-kpi-icon"><i data-lucide="truck" style="width: 17px; height: 17px;"></i></span>
+                        </div>
+                        <div class="inv-kpi-value">{{ $totalSuppliers }}</div>
+                        <div class="inv-kpi-sub">Active distributors</div>
+                    </div>
+
+                    <div class="inv-kpi-card is-amber">
+                        <div class="inv-kpi-top">
+                            <span class="inv-kpi-label">Low Stock</span>
+                            <span class="inv-kpi-icon"><i data-lucide="alert-triangle" style="width: 17px; height: 17px;"></i></span>
+                        </div>
+                        <div class="inv-kpi-value">{{ $lowStockProducts }}</div>
+                        <div class="inv-kpi-sub">Needs replenishment</div>
+                    </div>
+
+                    <div class="inv-kpi-card is-navy">
+                        <div class="inv-kpi-top">
+                            <span class="inv-kpi-label">Total Stock Units</span>
+                            <span class="inv-kpi-icon"><i data-lucide="layers" style="width: 17px; height: 17px;"></i></span>
+                        </div>
+                        <div class="inv-kpi-value">{{ number_format($totalStockUnits) }}</div>
+                        <div class="inv-kpi-sub">Units across all products</div>
+                    </div>
                 </div>
 
-                <div class="table-wrapper">
-                    <table>
-                        <thead>
-                            <tr>
-                                <th>Supplement</th>
-                                <th>Category</th>
-                                <th>Stock</th>
-                                <th>Threshold</th>
-                                <th>Status</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            @forelse ($criticalStockList as $product)
-                                <tr>
-                                    <td class="product-name" style="font-weight: 700;">
-                                        {{ $product->product_name }}
-                                    </td>
-                                    <td style="color: #64748b; font-size: 12px;">
-                                        {{ $product->category?->name ?? '—' }}
-                                    </td>
-                                    <td>
-                                        <span style="font-weight: 800; color: {{ $product->stock_quantity <= 0 ? '#dc2626' : '#b45309' }};">
-                                            {{ $product->stock_quantity }}
-                                        </span>
-                                    </td>
-                                    <td style="color: #64748b;">
-                                        {{ $product->low_stock_threshold ?? '—' }}
-                                    </td>
-                                    <td>
-                                        @if ($product->stock_quantity <= 0)
-                                            <span style="display: inline-block; padding: 4px 10px; border-radius: 20px; font-size: 13px; font-weight: 800; background: #fee2e2; color: #dc2626;">Out of Stock</span>
-                                        @else
-                                            <span style="display: inline-block; padding: 4px 10px; border-radius: 20px; font-size: 13px; font-weight: 800; background: #fef3c7; color: #b45309;">Low Stock</span>
-                                        @endif
-                                    </td>
-                                </tr>
-                            @empty
-                                <tr>
-                                    <td colspan="5" class="empty" style="text-align: center; padding: 30px; color: #64748b;">
-                                        <i data-lucide="check-circle" style="width: 32px; height: 32px; color: #16a34a; margin-bottom: 8px; display: block; margin: 0 auto 10px;"></i>
-                                        <strong style="display: block; color: #16a34a; margin-bottom: 4px;">All Stock Levels OK!</strong>
-                                        No supplements require immediate restocking.
-                                    </td>
-                                </tr>
-                            @endforelse
-                        </tbody>
-                    </table>
+                <!-- INVENTORY VALUATION ROW -->
+                <div class="valuation-cards-grid" style="margin-bottom: 0;">
+                    <div class="card" style="border-left: 4px solid #2563eb;">
+                        <div class="card-top">
+                            <h3>Inventory Cost Value</h3>
+                            <div class="card-icon"><i data-lucide="wallet" style="width: 20px; height: 20px;"></i></div>
+                        </div>
+                        <h2 style="font-size: 26px; overflow-wrap: anywhere;">₱{{ number_format($inventoryValue, 2) }}</h2>
+                        <div class="card-footer">Total purchase cost of on-hand stock</div>
+                    </div>
+
+                    <div class="card" style="border-left: 4px solid #16a34a;">
+                        <div class="card-top">
+                            <h3>Retail Value (On-Hand)</h3>
+                            <div class="card-icon"><i data-lucide="trending-up" style="width: 20px; height: 20px;"></i></div>
+                        </div>
+                        <h2 style="font-size: 26px; overflow-wrap: anywhere;">₱{{ number_format($retailValue, 2) }}</h2>
+                        <div class="card-footer">Estimated retail value of current stock</div>
+                    </div>
+
+                    <div class="card" style="border-left: 4px solid {{ $expiredCount > 0 ? '#dc2626' : '#16a34a' }};">
+                        <div class="card-top">
+                            <h3>Expired Products</h3>
+                            <div class="card-icon" style="color: {{ $expiredCount > 0 ? '#dc2626' : '#16a34a' }};"><i data-lucide="calendar-x" style="width: 20px; height: 20px;"></i></div>
+                        </div>
+                        <h2 style="font-size: 28px; color: {{ $expiredCount > 0 ? '#dc2626' : '#16a34a' }}; overflow-wrap: anywhere;">{{ $expiredCount }}</h2>
+                        <div class="card-footer">{{ $expiredCount > 0 ? 'Products past expiration date' : 'No expired products' }}</div>
+                    </div>
                 </div>
+
+                <!-- CRITICAL STOCK REPLENISHMENT -->
+                <div class="section" style="margin-bottom: 0;">
+                    <div class="section-header">
+                        <div>
+                            <h2>Critical Stock — Replenishment Needed</h2>
+                            <p>Supplements that are out of stock or at/below the low stock threshold</p>
+                        </div>
+                        <span class="sales-badge" style="background: #fee2e2; color: #dc2626;">
+                            {{ $criticalStockList->count() }} Items
+                        </span>
+                    </div>
+
+                    <div class="table-wrapper">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Supplement</th>
+                                    <th>Category</th>
+                                    <th>Stock</th>
+                                    <th>Threshold</th>
+                                    <th>Status</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @forelse ($criticalStockList as $product)
+                                    <tr>
+                                        <td class="product-name" style="font-weight: 700;">
+                                            {{ $product->product_name }}
+                                        </td>
+                                        <td style="color: #64748b; font-size: 13px;">
+                                            {{ $product->category?->name ?? '—' }}
+                                        </td>
+                                        <td>
+                                            <span style="font-weight: 800; color: {{ $product->stock_quantity <= 0 ? '#dc2626' : '#b45309' }};">
+                                                {{ $product->stock_quantity }}
+                                            </span>
+                                        </td>
+                                        <td style="color: #64748b;">
+                                            {{ $product->low_stock_threshold ?? '—' }}
+                                        </td>
+                                        <td>
+                                            @if ($product->stock_quantity <= 0)
+                                                <span style="display: inline-block; padding: 4px 10px; border-radius: 20px; font-size: 12.5px; font-weight: 700; background: #fee2e2; color: #dc2626;">Out of Stock</span>
+                                            @else
+                                                <span style="display: inline-block; padding: 4px 10px; border-radius: 20px; font-size: 12.5px; font-weight: 700; background: #fef3c7; color: #b45309;">Low Stock</span>
+                                            @endif
+                                        </td>
+                                    </tr>
+                                @empty
+                                    <tr>
+                                        <td colspan="5" class="empty" style="text-align: center; padding: 30px;">
+                                            <i data-lucide="check-circle" style="width: 30px; height: 30px; color: #16a34a; margin: 0 auto 8px; display: block;"></i>
+                                            <strong style="display: block; color: #16a34a; margin-bottom: 4px;">All Stock Levels OK!</strong>
+                                            No supplements require immediate restocking.
+                                        </td>
+                                    </tr>
+                                @endforelse
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
             </div>
 
-            <!-- RECENTLY REGISTERED SUPPLEMENTS -->
-            <div class="section" style="margin-bottom: 0;">
-                <div class="section-header">
-                    <div>
-                        <h2>🆕 Recently Added Supplements</h2>
-                        <p>Latest products added to the inventory</p>
-                    </div>
-                    <span class="sales-badge">Latest 6</span>
-                </div>
+            <!-- RIGHT SUMMARY RAIL -->
+            <aside class="inv-dash-rail">
 
-                <div style="display: flex; flex-direction: column; gap: 0;">
-                    @forelse ($recentProducts as $product)
-                        <div style="display: flex; justify-content: space-between; align-items: center; padding: 14px 0; border-bottom: 1px solid var(--border); gap: 12px;">
-                            <div style="min-width: 0;">
-                                <strong class="product-name" style="display: block; font-size: 15px; overflow-wrap: anywhere;">{{ $product->product_name }}</strong>
-                                <span style="font-size: 13px; color: #94a3b8;">{{ $product->category?->name ?? 'Uncategorized' }}</span>
-                            </div>
-                            <div style="text-align: right; flex-shrink: 0;">
-                                <span style="display: block; font-size: 15px; font-weight: 800; color: #2563eb;">{{ $product->stock_quantity }} units</span>
-                                <span style="font-size: 13px; color: #94a3b8;">₱{{ number_format($product->selling_price ?? 0, 2) }}</span>
+                <!-- STOCK HEALTH DONUT -->
+                <div class="inv-rail-card">
+                    <div class="inv-rail-header">
+                        <div>
+                            <h3>Stock Health</h3>
+                            <p>Live catalog status distribution</p>
+                        </div>
+                        <a href="{{ route('reports.index') }}" class="inv-rail-link">Reports</a>
+                    </div>
+
+                    <div class="inv-donut-layout">
+                        <div class="inv-donut-ring">
+                            <svg viewBox="0 0 120 120" aria-label="Stock health distribution">
+                                <circle cx="60" cy="60" r="48" fill="none" stroke="var(--inv-border)" stroke-width="12" />
+                                @if($dashHealthy > 0)
+                                    <circle cx="60" cy="60" r="48" fill="none" stroke="#2563EB" stroke-width="12"
+                                        stroke-dasharray="{{ number_format($lenHealthy, 2, '.', '') }} {{ number_format($ringC, 2, '.', '') }}"
+                                        stroke-dashoffset="0" stroke-linecap="butt" />
+                                @endif
+                                @if($dashLow > 0)
+                                    <circle cx="60" cy="60" r="48" fill="none" stroke="#F59E0B" stroke-width="12"
+                                        stroke-dasharray="{{ number_format($lenLow, 2, '.', '') }} {{ number_format($ringC, 2, '.', '') }}"
+                                        stroke-dashoffset="-{{ number_format($lenHealthy, 2, '.', '') }}" stroke-linecap="butt" />
+                                @endif
+                                @if($dashOut > 0)
+                                    <circle cx="60" cy="60" r="48" fill="none" stroke="#DC2626" stroke-width="12"
+                                        stroke-dasharray="{{ number_format($lenOut, 2, '.', '') }} {{ number_format($ringC, 2, '.', '') }}"
+                                        stroke-dashoffset="-{{ number_format($lenHealthy + $lenLow, 2, '.', '') }}" stroke-linecap="butt" />
+                                @endif
+                            </svg>
+                            <div class="inv-donut-center">
+                                <span>Total</span>
+                                <strong>{{ $dashTotal }}</strong>
                             </div>
                         </div>
-                    @empty
-                        <div style="text-align: center; padding: 30px; color: #94a3b8;">
-                            <strong style="display: block; color: #64748b; margin-bottom: 4px;">No supplements yet.</strong>
-                            Start by adding products to your inventory.
+
+                        <div class="inv-donut-legend">
+                            <div class="inv-legend-row">
+                                <div class="inv-legend-top">
+                                    <span>In Stock</span>
+                                    <strong>{{ $pctHealthy }}% ({{ $dashHealthy }})</strong>
+                                </div>
+                                <div class="inv-legend-bar"><span style="width: {{ $pctHealthy }}%; background: #2563EB;"></span></div>
+                            </div>
+                            <div class="inv-legend-row">
+                                <div class="inv-legend-top">
+                                    <span>Low Stock</span>
+                                    <strong>{{ $pctLow }}% ({{ $dashLow }})</strong>
+                                </div>
+                                <div class="inv-legend-bar"><span style="width: {{ $pctLow }}%; background: #F59E0B;"></span></div>
+                            </div>
+                            <div class="inv-legend-row">
+                                <div class="inv-legend-top">
+                                    <span>Out of Stock</span>
+                                    <strong>{{ $pctOut }}% ({{ $dashOut }})</strong>
+                                </div>
+                                <div class="inv-legend-bar"><span style="width: {{ $pctOut }}%; background: #DC2626;"></span></div>
+                            </div>
                         </div>
-                    @endforelse
+                    </div>
                 </div>
-            </div>
 
+                <!-- RECENTLY ADDED SUPPLEMENTS -->
+                <div class="inv-rail-card">
+                    <div class="inv-rail-header">
+                        <div>
+                            <h3>Recently Added</h3>
+                            <p>Latest 6 catalog items</p>
+                        </div>
+                        <a href="{{ route('products.index') }}" class="inv-rail-link">See All</a>
+                    </div>
+
+                    <div class="inv-recent-list">
+                        @forelse ($recentProducts as $product)
+                            <div class="inv-recent-item">
+                                <div class="inv-recent-left">
+                                    <div class="inv-recent-badge">{{ strtoupper(substr($product->product_name, 0, 1)) }}</div>
+                                    <div class="inv-recent-meta">
+                                        <span class="inv-recent-title">{{ $product->product_name }}</span>
+                                        <span class="inv-recent-sub">{{ $product->category?->name ?? 'Uncategorized' }}</span>
+                                    </div>
+                                </div>
+                                <div class="inv-recent-right">
+                                    <span class="inv-recent-metric">{{ $product->stock_quantity }} units</span>
+                                    <span class="inv-recent-sub">₱{{ number_format($product->purchase_price ?? 0, 2) }}</span>
+                                </div>
+                            </div>
+                        @empty
+                            <div class="empty" style="padding: 20px 10px;">
+                                No supplements registered yet.
+                            </div>
+                        @endforelse
+                    </div>
+                </div>
+
+            </aside>
         </div>
 
-        <!-- INVENTORY VALUATION ROW -->
-        <div class="valuation-cards-grid">
-            <div class="card" style="border-left: 4px solid #2563eb;">
-                <div class="card-top">
-                    <h3>Inventory Cost Value</h3>
-                    <div class="card-icon"><i data-lucide="wallet" style="width: 22px; height: 22px;"></i></div>
-                </div>
-                <h2 style="font-size: 30px; overflow-wrap: anywhere;">₱{{ number_format($inventoryValue, 2) }}</h2>
-                <div class="card-footer">Total purchase cost of on-hand stock</div>
-            </div>
-
-            <div class="card" style="border-left: 4px solid #16a34a;">
-                <div class="card-top">
-                    <h3>Retail Value (On-Hand)</h3>
-                    <div class="card-icon"><i data-lucide="trending-up" style="width: 22px; height: 22px;"></i></div>
-                </div>
-                <h2 style="font-size: 30px; overflow-wrap: anywhere;">₱{{ number_format($retailValue, 2) }}</h2>
-                <div class="card-footer">Estimated retail value of current stock</div>
-            </div>
-
-            <div class="card" style="border-left: 4px solid {{ $expiredCount > 0 ? '#dc2626' : '#16a34a' }};">
-                <div class="card-top">
-                    <h3>Expired Products</h3>
-                    <div class="card-icon" style="color: {{ $expiredCount > 0 ? '#dc2626' : '#16a34a' }};"><i data-lucide="calendar-x" style="width: 22px; height: 22px;"></i></div>
-                </div>
-                <h2 style="font-size: 34px; color: {{ $expiredCount > 0 ? '#dc2626' : '#16a34a' }}; overflow-wrap: anywhere;">{{ $expiredCount }}</h2>
-                <div class="card-footer">{{ $expiredCount > 0 ? 'Products past expiration date' : 'No expired products — great!' }}</div>
-            </div>
-        </div>
+        <div style="height: 22px;"></div>
 
         <!-- ADMIN REGISTRATION AUTHORIZATION CODES -->
         <div class="section" id="adminAuthCodesSection">

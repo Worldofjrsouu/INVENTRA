@@ -83,8 +83,11 @@
 
             <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 18px;">
                 <div>
-                    <label style="display: block; font-size: 15px; font-weight: 700; color: var(--text-dark); margin-bottom: 6px;">Stock Quantity *</label>
-                    <input type="number" name="stock_quantity" min="0" value="{{ old('stock_quantity', $product->stock_quantity) }}" required style="width: 100%; padding: 11px 14px; border: 1px solid var(--border); border-radius: 8px; font-size: 16px; box-sizing: border-box; background: var(--input-bg); color: var(--text-dark);">
+                    <label style="display: block; font-size: 15px; font-weight: 700; color: var(--text-dark); margin-bottom: 6px;">Current Stock Quantity (Read-Only)</label>
+                    <input type="number" value="{{ $product->stock_quantity }}" readonly aria-readonly="true" style="width: 100%; padding: 11px 14px; border: 1px solid var(--border); border-radius: 8px; font-size: 16px; box-sizing: border-box; background: var(--background); color: var(--text-muted); cursor: not-allowed;">
+                    <small style="color: var(--text-muted); font-size: 12px; margin-top: 4px; display: block;">
+                        To change stock with an audit reason, use <a href="{{ route('inventory.index') }}" style="color: #2563eb; font-weight: 600; text-decoration: none;">Inventory Stock Operations / Adjustments</a>.
+                    </small>
                 </div>
 
                 <div>

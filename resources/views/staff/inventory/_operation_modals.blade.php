@@ -81,7 +81,7 @@
                     <label style="display:block; font-size:14px; font-weight:700; margin-bottom:6px; color:var(--text-dark, #0f172a);">Reason *</label>
                     <select name="reason" required style="width:100%; padding:10px 12px; border:1px solid var(--border, #cbd5e1); border-radius:8px; font-size:15px; background:var(--input-bg, #ffffff); color:var(--text-dark, #0f172a); box-sizing:border-box;">
                         <option value="">-- Select Reason --</option>
-                        <option value="Purchased at Gym">Purchased at Gym</option>
+                        <option value="Dispensed / Gym Use">Dispensed / Gym Use</option>
                         <option value="Damaged / Spoiled">Damaged / Spoiled</option>
                         <option value="Expired Stock">Expired Stock</option>
                         <option value="Missing / Lost">Missing / Lost</option>
@@ -92,7 +92,7 @@
 
             <div style="margin-bottom:20px;">
                 <label style="display:block; font-size:14px; font-weight:700; margin-bottom:6px; color:var(--text-dark, #0f172a);">Remarks / Details *</label>
-                <input type="text" name="remarks" required maxlength="200" placeholder="e.g. Purchased at front desk / damaged tub disposal" style="width:100%; padding:10px 12px; border:1px solid var(--border, #cbd5e1); border-radius:8px; font-size:15px; background:var(--input-bg, #ffffff); color:var(--text-dark, #0f172a); box-sizing:border-box;">
+                <input type="text" name="remarks" required maxlength="200" placeholder="e.g. Dispensed for gym use / damaged tub disposal" style="width:100%; padding:10px 12px; border:1px solid var(--border, #cbd5e1); border-radius:8px; font-size:15px; background:var(--input-bg, #ffffff); color:var(--text-dark, #0f172a); box-sizing:border-box;">
             </div>
 
             <div style="display:flex; justify-content:flex-end; gap:10px;">

@@ -19,6 +19,9 @@ class StaffMiddleware
             if (Auth::user()->role === 'admin') {
                 return redirect()->route('admin.dashboard');
             }
+            if (Auth::user()->role === 'procurement') {
+                return redirect()->route('procurement.dashboard');
+            }
             abort(403, 'Access denied. Staff privileges required.');
         }
 

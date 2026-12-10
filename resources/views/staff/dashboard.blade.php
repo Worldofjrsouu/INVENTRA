@@ -93,6 +93,67 @@
             color: #bfdbfe !important;
         }
 
+        html.dark .status-section [style*="color: #64748b"],
+        body.dark-mode .status-section [style*="color: #64748b"] {
+            color: #94a3b8 !important;
+        }
+
+        /* STAFF DASHBOARD NOTIFICATION BAR (White Mode + Dark Mode) */
+        .staff-notif-bar {
+            background: linear-gradient(90deg, #eff6ff, #f8fafc);
+            border: 1px solid #bfdbfe;
+            color: #0f172a;
+        }
+
+        .staff-notif-title {
+            color: #0f172a;
+            font-size: 13px;
+        }
+
+        .staff-notif-text {
+            color: #475569;
+            font-size: 12px;
+        }
+
+        .staff-notif-close {
+            background: transparent;
+            border: none;
+            color: #64748b;
+            cursor: pointer;
+            padding: 4px;
+            border-radius: 4px;
+            display: inline-flex;
+            align-items: center;
+        }
+
+        .staff-notif-close:hover {
+            color: #0f172a;
+            background: rgba(15, 23, 42, 0.08);
+        }
+
+        html.dark .staff-notif-bar, body.dark-mode .staff-notif-bar {
+            background: linear-gradient(90deg, #0f172a, #1e293b) !important;
+            border-color: #334155 !important;
+            color: #f8fafc !important;
+        }
+
+        html.dark .staff-notif-title, body.dark-mode .staff-notif-title {
+            color: #f8fafc !important;
+        }
+
+        html.dark .staff-notif-text, body.dark-mode .staff-notif-text {
+            color: #94a3b8 !important;
+        }
+
+        html.dark .staff-notif-close, body.dark-mode .staff-notif-close {
+            color: #94a3b8 !important;
+        }
+
+        html.dark .staff-notif-close:hover, body.dark-mode .staff-notif-close:hover {
+            color: #ffffff !important;
+            background: rgba(255, 255, 255, 0.1);
+        }
+
         .layout {
             display: flex;
             min-height: 100vh;
@@ -519,50 +580,24 @@
         <section class="content">
 
             <div class="welcome">
-                <h2>Welcome, {{ auth()->user()->name }}! ??</h2>
+                <h2>Welcome, {{ auth()->user()->name }}!</h2>
 
                 <p>
-                    @if(auth()->user()->position)
-                        You are signed in as <strong>{{ auth()->user()->position }}</strong> — Staff Workspace.
-                    @else
-                        Welcome to your staff workspace. Manage your daily supplement inventory operations here.
-                    @endif
+                    Welcome to your staff workspace. Manage your daily supplement inventory operations here.
                 </p>
             </div>
 
-            <!-- NOTIFICATIONS BAR -->
-            @if(isset($globalAlerts) && $globalAlerts['total'] > 0)
-            <div id="staffNotifBar" style="background: linear-gradient(90deg, #0f172a, #1e293b); border-radius: 12px; padding: 14px 20px; margin-bottom: 24px; display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap;">
-                <div style="display: flex; align-items: center; gap: 12px; flex-wrap: wrap;">
-                    <span style="display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 30px; border-radius: 50%; background: rgba(239,68,68,0.2); color: #ef4444;">
-                        <i data-lucide="bell" style="width: 16px; height: 16px;"></i>
-                    </span>
-                    <strong style="color: #f8fafc; font-size: 13px;">Inventory Alerts</strong>
-                    @foreach($globalAlerts['items'] as $alert)
-                        <span style="display: inline-block; padding: 3px 10px; border-radius: 6px; font-size: 13px; font-weight: 700; {{ $alert['level'] === 'danger' ? 'background:#fee2e2;color:#dc2626;' : ($alert['level'] === 'warning' ? 'background:#fef3c7;color:#b45309;' : 'background:#e0f2fe;color:#0369a1;') }}">{{ $alert['title'] }}</span>
-                        <span style="color: #94a3b8; font-size: 12px;">{{ $alert['text'] }}</span>
-                    @endforeach
-                </div>
-                <div style="display: flex; align-items: center; gap: 10px;">
-                    <a href="{{ route('staff.inventory.index') }}" style="display: inline-flex; align-items: center; gap: 5px; background: #2563eb; color: white; padding: 7px 14px; border-radius: 7px; font-size: 12px; font-weight: 700; text-decoration: none;">
-                        View Inventory ?
-                    </a>
-                    <button onclick="document.getElementById('staffNotifBar').style.display='none'" style="background: transparent; border: none; color: #94a3b8; cursor: pointer; padding: 4px; border-radius: 4px; display: inline-flex; align-items: center;">
-                        <i data-lucide="x" style="width: 16px; height: 16px;"></i>
-                    </button>
-                </div>
-            </div>
-            @endif
-
             @if(session('success'))
-                <div style="background: #ecfdf5; border: 1px solid #a7f3d0; color: #047857; border-radius: 10px; padding: 14px 18px; margin-bottom: 20px; font-size: 14px; font-weight: 600;">
-                    ? {{ session('success') }}
+                <div style="background: #ecfdf5; border: 1px solid #a7f3d0; color: #047857; border-radius: 10px; padding: 14px 18px; margin-bottom: 20px; font-size: 14px; font-weight: 600; display: flex; align-items: center; gap: 8px;">
+                    <i data-lucide="check-circle" style="width: 16px; height: 16px; flex-shrink: 0;"></i>
+                    <span>{{ session('success') }}</span>
                 </div>
             @endif
 
             @if(session('error') || (isset($errors) && $errors->any()))
-                <div style="background: #fef2f2; border: 1px solid #fecaca; color: #b91c1c; border-radius: 10px; padding: 14px 18px; margin-bottom: 20px; font-size: 14px; font-weight: 600;">
-                    ? {{ session('error') ?? $errors->first() }}
+                <div style="background: #fef2f2; border: 1px solid #fecaca; color: #b91c1c; border-radius: 10px; padding: 14px 18px; margin-bottom: 20px; font-size: 14px; font-weight: 600; display: flex; align-items: center; gap: 8px;">
+                    <i data-lucide="alert-circle" style="width: 16px; height: 16px; flex-shrink: 0;"></i>
+                    <span>{{ session('error') ?? $errors->first() }}</span>
                 </div>
             @endif
 
@@ -571,180 +606,255 @@
                 You are logged in as a Staff member. You can view inventory, record Stock-In, Stock-Out, and Stock Adjustments, and review transaction history. Administrative functions are restricted to authorized Admin accounts.
             </div>
 
-            <!-- LIVE STOCK SUMMARY & QUICK OPERATIONS -->
-            <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 18px;">
-                <h2 class="section-title" style="margin-bottom: 0;">Inventory Overview &amp; Operations</h2>
-                <div style="display: flex; gap: 10px; flex-wrap: wrap;">
-                    <button type="button" onclick="openStaffStockInModal()" style="background: #16a34a; color: white; border: none; padding: 10px 16px; border-radius: 8px; font-weight: 700; font-size: 14px; cursor: pointer;">+ Stock In</button>
-                    <button type="button" onclick="openStaffStockOutModal()" style="background: #dc2626; color: white; border: none; padding: 10px 16px; border-radius: 8px; font-weight: 700; font-size: 14px; cursor: pointer;">- Stock Out</button>
-                    <button type="button" onclick="openStaffAdjustModal()" style="background: #2563eb; color: white; border: none; padding: 10px 16px; border-radius: 8px; font-weight: 700; font-size: 14px; cursor: pointer;">? Stock Adjustment</button>
-                </div>
-            </div>
+            @php
+                $stTotal = max(0, (int) ($totalProducts ?? 0));
+                $stLow = max(0, (int) ($lowStockProducts ?? 0));
+                $stOut = max(0, (int) ($outOfStockProducts ?? 0));
+                $stHealthy = max(0, $stTotal - $stLow - $stOut);
+                $stDenom = max(1, $stTotal);
+                $stPctHealthy = round(($stHealthy / $stDenom) * 100);
+                $stPctLow = round(($stLow / $stDenom) * 100);
+                $stPctOut = round(($stOut / $stDenom) * 100);
+                $stRingC = 2 * pi() * 48;
+                $stLenHealthy = ($stHealthy / $stDenom) * $stRingC;
+                $stLenLow = ($stLow / $stDenom) * $stRingC;
+                $stLenOut = ($stOut / $stDenom) * $stRingC;
+            @endphp
 
-            <div class="cards" style="grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); margin-bottom: 28px;">
-                <div class="card">
-                    <h3>Total Products</h3>
-                    <div style="font-size: 32px; font-weight: 800; margin: 6px 0;">{{ number_format($totalProducts ?? 0) }}</div>
-                    <p style="margin-bottom: 0;">Cataloged supplements</p>
-                </div>
-                <div class="card">
-                    <h3>Total Stock Units</h3>
-                    <div style="font-size: 32px; font-weight: 800; color: #2563eb; margin: 6px 0;">{{ number_format($totalStockUnits ?? 0) }}</div>
-                    <p style="margin-bottom: 0;">Available units on hand</p>
-                </div>
-                <div class="card">
-                    <h3>Low Stock</h3>
-                    <div style="font-size: 32px; font-weight: 800; color: #b45309; margin: 6px 0;">{{ number_format($lowStockProducts ?? 0) }}</div>
-                    <p style="margin-bottom: 0;">At or below threshold</p>
-                </div>
-                <div class="card">
-                    <h3>Out of Stock</h3>
-                    <div style="font-size: 32px; font-weight: 800; color: #dc2626; margin: 6px 0;">{{ number_format($outOfStockProducts ?? 0) }}</div>
-                    <p style="margin-bottom: 0;">Requires restocking</p>
-                </div>
-            </div>
+            @include('partials.action_queue', ['queue' => $actionQueue ?? null])
 
-            <!-- LOW STOCK INDICATORS + RECENT INVENTORY HISTORY -->
-            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 20px; margin-bottom: 30px;">
-                <div class="status-section">
-                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px;">
-                        <h2 class="section-title" style="margin-bottom: 0;">Low-Stock &amp; Out-of-Stock</h2>
-                        <a href="{{ route('staff.inventory.index') }}" style="font-size: 13px; font-weight: 700; color: #2563eb; text-decoration: none;">View All ?</a>
-                    </div>
-                    @forelse($lowStockList ?? [] as $item)
-                        <div class="status-row">
-                            <div>
-                                <span class="status-label">{{ $item->product_name }}</span>
-                                <div style="font-size: 12px; color: #64748b;">{{ $item->category?->name ?? 'Uncategorized' }} · Threshold: {{ $item->low_stock_threshold }}</div>
-                            </div>
-                            <span class="status-badge" style="{{ $item->stock_quantity <= 0 ? 'background:#FEE2E2;color:#DC2626;' : 'background:#FEF3C7;color:#B45309;' }}">
-                                {{ $item->stock_quantity <= 0 ? 'Out of Stock (0)' : 'Low (' . $item->stock_quantity . ' left)' }}
-                            </span>
+            <div class="inv-dash-grid">
+                <div class="inv-dash-main">
+                    <!-- LIVE STOCK SUMMARY & QUICK OPERATIONS -->
+                    <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;">
+                        <h2 class="section-title" style="margin-bottom: 0;">Inventory Overview &amp; Operations</h2>
+                        <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+                            <button type="button" onclick="openStaffStockInModal()" style="background: #16a34a; color: white; border: none; padding: 10px 16px; border-radius: 9px; font-weight: 700; font-size: 13.5px; cursor: pointer;">+ Stock In</button>
+                            <button type="button" onclick="openStaffStockOutModal()" style="background: #dc2626; color: white; border: none; padding: 10px 16px; border-radius: 9px; font-weight: 700; font-size: 13.5px; cursor: pointer;">- Stock Out</button>
+                            <button type="button" onclick="openStaffAdjustModal()" style="background: #2563eb; color: white; border: none; padding: 10px 16px; border-radius: 9px; font-weight: 700; font-size: 13.5px; cursor: pointer;">⇄ Stock Adjustment</button>
                         </div>
-                    @empty
-                        <p style="font-size: 14px; color: #64748b; padding: 12px 0;">All supplement stock levels are healthy.</p>
-                    @endforelse
-                </div>
-
-                <div class="status-section">
-                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px;">
-                        <h2 class="section-title" style="margin-bottom: 0;">Recent Inventory History</h2>
-                        <a href="{{ route('staff.inventory.index') }}" style="font-size: 13px; font-weight: 700; color: #2563eb; text-decoration: none;">Full History ?</a>
                     </div>
-                    @forelse($recentTransactions ?? [] as $tx)
-                        <div class="status-row">
-                            <div>
-                                <span class="status-label">{{ $tx->product?->product_name ?? 'Product' }}</span>
-                                <div style="font-size: 12px; color: #64748b;">
-                                    {{ $tx->user?->name ?? 'System' }} · {{ $tx->created_at ? $tx->created_at->format('M d, h:i A') : '' }}
-                                    @if($tx->remarks)
-                                        · {{ \Illuminate\Support\Str::limit($tx->remarks, 45) }}
-                                    @endif
+
+                    <div class="inv-kpi-grid">
+                        <div class="inv-kpi-card is-blue">
+                            <div class="inv-kpi-top">
+                                <span class="inv-kpi-label">Total Products</span>
+                                <span class="inv-kpi-icon"><i data-lucide="package" style="width: 17px; height: 17px;"></i></span>
+                            </div>
+                            <div class="inv-kpi-value">{{ number_format($totalProducts ?? 0) }}</div>
+                            <div class="inv-kpi-sub">Cataloged supplements</div>
+                        </div>
+                        <div class="inv-kpi-card is-navy">
+                            <div class="inv-kpi-top">
+                                <span class="inv-kpi-label">Total Stock Units</span>
+                                <span class="inv-kpi-icon"><i data-lucide="layers" style="width: 17px; height: 17px;"></i></span>
+                            </div>
+                            <div class="inv-kpi-value">{{ number_format($totalStockUnits ?? 0) }}</div>
+                            <div class="inv-kpi-sub">Available units on hand</div>
+                        </div>
+                        <div class="inv-kpi-card is-amber">
+                            <div class="inv-kpi-top">
+                                <span class="inv-kpi-label">Low Stock</span>
+                                <span class="inv-kpi-icon"><i data-lucide="alert-triangle" style="width: 17px; height: 17px;"></i></span>
+                            </div>
+                            <div class="inv-kpi-value" style="color: #b45309;">{{ number_format($lowStockProducts ?? 0) }}</div>
+                            <div class="inv-kpi-sub">At or below threshold</div>
+                        </div>
+                        <div class="inv-kpi-card is-slate">
+                            <div class="inv-kpi-top">
+                                <span class="inv-kpi-label">Out of Stock</span>
+                                <span class="inv-kpi-icon" style="background: rgba(220,38,38,0.12); color: #dc2626;"><i data-lucide="x-circle" style="width: 17px; height: 17px;"></i></span>
+                            </div>
+                            <div class="inv-kpi-value" style="color: #dc2626;">{{ number_format($outOfStockProducts ?? 0) }}</div>
+                            <div class="inv-kpi-sub">Requires restocking</div>
+                        </div>
+                    </div>
+
+                    <!-- LOW STOCK INDICATORS -->
+                    <div class="status-section">
+                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px;">
+                            <h2 class="section-title" style="margin-bottom: 0;">Low-Stock &amp; Out-of-Stock</h2>
+                            <a href="{{ route('staff.inventory.index') }}" class="inv-rail-link">View All →</a>
+                        </div>
+                        @forelse($lowStockList ?? [] as $item)
+                            <div class="status-row">
+                                <div>
+                                    <span class="status-label">{{ $item->product_name }}</span>
+                                    <div style="font-size: 12px; color: #64748b;">{{ $item->category?->name ?? 'Uncategorized' }} · Threshold: {{ $item->low_stock_threshold }}</div>
+                                </div>
+                                <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+                                    <span class="status-badge" style="{{ $item->stock_quantity <= 0 ? 'background:#FEE2E2;color:#DC2626;' : 'background:#FEF3C7;color:#B45309;' }}">
+                                        {{ $item->stock_quantity <= 0 ? 'Out of Stock (0)' : 'Low (' . $item->stock_quantity . ' left)' }}
+                                    </span>
+                                    <a href="{{ route('staff.replenishment-requests.create', ['product_id' => $item->id]) }}" style="font-size: 12px; font-weight: 700; color: #2563eb; text-decoration: none; padding: 5px 10px; border-radius: 7px; border: 1px solid #bfdbfe; background: #eff6ff;">
+                                        Request Replenishment
+                                    </a>
                                 </div>
                             </div>
-                            <span class="status-badge" style="{{ $tx->transaction_type === 'stock_in' ? 'background:#DCFCE7;color:#15803D;' : 'background:#FEE2E2;color:#DC2626;' }}">
-                                {{ $tx->transaction_type === 'stock_in' ? '+' : '-' }}{{ $tx->quantity }}
-                            </span>
+                        @empty
+                            <p style="font-size: 14px; color: #64748b; padding: 12px 0;">All supplement stock levels are healthy.</p>
+                        @endforelse
+                    </div>
+
+                    <h2 class="section-title" style="margin-bottom: 0;">Your Workspace</h2>
+
+                    <!-- CLICKABLE WORKSPACE CARDS -->
+                    <div class="cards" style="grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); margin-bottom: 0;">
+
+                        <a href="{{ route('staff.products.index') }}" class="card">
+                            <div class="card-icon"><i data-lucide="package" style="width: 24px; height: 24px;"></i></div>
+                            <h3>Product Catalog</h3>
+                            <p>Browse and search supplement products available in the system.</p>
+                            <span class="card-action">View Products →</span>
+                        </a>
+
+                        <a href="{{ route('staff.inventory.index') }}" class="card">
+                            <div class="card-icon"><i data-lucide="boxes" style="width: 24px; height: 24px;"></i></div>
+                            <h3>Inventory Operations</h3>
+                            <p>Record Stock-In, Stock-Out, Stock Adjustments, and view inventory history.</p>
+                            <span class="card-action">Open Inventory →</span>
+                        </a>
+
+                        <a href="{{ route('staff.suppliers.index') }}" class="card">
+                            <div class="card-icon"><i data-lucide="truck" style="width: 24px; height: 24px;"></i></div>
+                            <h3>Supplier Directory</h3>
+                            <p>View supplier information and details for supplement products.</p>
+                            <span class="card-action">View Suppliers →</span>
+                        </a>
+
+                        <a href="{{ route('staff.settings.index') }}" class="card">
+                            <div class="card-icon"><i data-lucide="settings" style="width: 24px; height: 24px;"></i></div>
+                            <h3>Staff Settings</h3>
+                            <p>Configure staff workstation preferences, appearance, and personal security.</p>
+                            <span class="card-action">Manage Settings →</span>
+                        </a>
+
+                    </div>
+
+                    <!-- ACCOUNT STATUS -->
+                    <div class="status-section">
+                        <h2 class="section-title">Account Status</h2>
+
+                        <div class="status-row">
+                            <span class="status-label">Staff Name</span>
+                            <span class="status-badge">{{ auth()->user()->name }}</span>
                         </div>
-                    @empty
-                        <p style="font-size: 14px; color: #64748b; padding: 12px 0;">No inventory transactions recorded yet.</p>
-                    @endforelse
-                </div>
-            </div>
 
-            <h2 class="section-title">Your Workspace</h2>
+                        <div class="status-row">
+                            <span class="status-label">Email</span>
+                            <span class="status-badge">{{ auth()->user()->email }}</span>
+                        </div>
 
-            <!-- CLICKABLE WORKSPACE CARDS -->
-            <div class="cards">
+                        <div class="status-row">
+                            <span class="status-label">Account Role</span>
+                            <span class="status-badge">Staff</span>
+                        </div>
 
-                <a href="{{ route('staff.products.index') }}" class="card">
-                    <div class="card-icon"><i data-lucide="package" style="width: 26px; height: 26px;"></i></div>
-
-                    <h3>Product Catalog</h3>
-
-                    <p>
-                        Browse and search supplement products available in the system.
-                    </p>
-
-                    <span class="card-action">
-                        View Products ?
-                    </span>
-                </a>
-
-                <a href="{{ route('staff.inventory.index') }}" class="card">
-                    <div class="card-icon"><i data-lucide="boxes" style="width: 26px; height: 26px;"></i></div>
-
-                    <h3>Inventory Operations</h3>
-
-                    <p>
-                        Record Stock-In, Stock-Out, Stock Adjustments, and view inventory history.
-                    </p>
-
-                    <span class="card-action">
-                        Open Inventory ?
-                    </span>
-                </a>
-
-                <a href="{{ route('staff.suppliers.index') }}" class="card">
-                    <div class="card-icon"><i data-lucide="truck" style="width: 26px; height: 26px;"></i></div>
-
-                    <h3>Supplier Directory</h3>
-
-                    <p>
-                        View supplier information and details for supplement products.
-                    </p>
-
-                    <span class="card-action">
-                        View Suppliers ?
-                    </span>
-                </a>
-
-                <a href="{{ route('staff.settings.index') }}" class="card">
-                    <div class="card-icon"><i data-lucide="settings" style="width: 26px; height: 26px;"></i></div>
-
-                    <h3>Staff Settings</h3>
-
-                    <p>
-                        Configure staff workstation preferences, appearance, and personal security.
-                    </p>
-
-                    <span class="card-action">
-                        Manage Settings ?
-                    </span>
-                </a>
-
-            </div>
-
-            <!-- ACCOUNT STATUS -->
-            <div class="status-section">
-
-                <h2 class="section-title">Account Status</h2>
-
-                <div class="status-row">
-                    <span class="status-label">Staff Name</span>
-                    <span class="status-badge">{{ auth()->user()->name }}</span>
+                        <div class="status-row">
+                            <span class="status-label">Workspace</span>
+                            <span class="status-badge">Active</span>
+                        </div>
+                    </div>
                 </div>
 
-                <div class="status-row">
-                    <span class="status-label">Position / Role</span>
-                    <span class="status-badge">{{ auth()->user()->position ?: 'Staff Member' }}</span>
-                </div>
+                <!-- RIGHT SUMMARY RAIL -->
+                <aside class="inv-dash-rail">
+                    <div class="inv-rail-card">
+                        <div class="inv-rail-header">
+                            <div>
+                                <h3>Stock Health</h3>
+                                <p>Current catalog distribution</p>
+                            </div>
+                            <a href="{{ route('staff.inventory.index') }}" class="inv-rail-link">Inventory</a>
+                        </div>
 
-                <div class="status-row">
-                    <span class="status-label">Email</span>
-                    <span class="status-badge">{{ auth()->user()->email }}</span>
-                </div>
+                        <div class="inv-donut-layout">
+                            <div class="inv-donut-ring">
+                                <svg viewBox="0 0 120 120" aria-label="Staff stock health distribution">
+                                    <circle cx="60" cy="60" r="48" fill="none" stroke="var(--inv-border)" stroke-width="12" />
+                                    @if($stHealthy > 0)
+                                        <circle cx="60" cy="60" r="48" fill="none" stroke="#2563EB" stroke-width="12"
+                                            stroke-dasharray="{{ number_format($stLenHealthy, 2, '.', '') }} {{ number_format($stRingC, 2, '.', '') }}"
+                                            stroke-dashoffset="0" stroke-linecap="butt" />
+                                    @endif
+                                    @if($stLow > 0)
+                                        <circle cx="60" cy="60" r="48" fill="none" stroke="#F59E0B" stroke-width="12"
+                                            stroke-dasharray="{{ number_format($stLenLow, 2, '.', '') }} {{ number_format($stRingC, 2, '.', '') }}"
+                                            stroke-dashoffset="-{{ number_format($stLenHealthy, 2, '.', '') }}" stroke-linecap="butt" />
+                                    @endif
+                                    @if($stOut > 0)
+                                        <circle cx="60" cy="60" r="48" fill="none" stroke="#DC2626" stroke-width="12"
+                                            stroke-dasharray="{{ number_format($stLenOut, 2, '.', '') }} {{ number_format($stRingC, 2, '.', '') }}"
+                                            stroke-dashoffset="-{{ number_format($stLenHealthy + $stLenLow, 2, '.', '') }}" stroke-linecap="butt" />
+                                    @endif
+                                </svg>
+                                <div class="inv-donut-center">
+                                    <span>Total</span>
+                                    <strong>{{ $stTotal }}</strong>
+                                </div>
+                            </div>
 
-                <div class="status-row">
-                    <span class="status-label">Account Role</span>
-                    <span class="status-badge">Staff</span>
-                </div>
+                            <div class="inv-donut-legend">
+                                <div class="inv-legend-row">
+                                    <div class="inv-legend-top">
+                                        <span>In Stock</span>
+                                        <strong>{{ $stPctHealthy }}% ({{ $stHealthy }})</strong>
+                                    </div>
+                                    <div class="inv-legend-bar"><span style="width: {{ $stPctHealthy }}%; background: #2563EB;"></span></div>
+                                </div>
+                                <div class="inv-legend-row">
+                                    <div class="inv-legend-top">
+                                        <span>Low Stock</span>
+                                        <strong>{{ $stPctLow }}% ({{ $stLow }})</strong>
+                                    </div>
+                                    <div class="inv-legend-bar"><span style="width: {{ $stPctLow }}%; background: #F59E0B;"></span></div>
+                                </div>
+                                <div class="inv-legend-row">
+                                    <div class="inv-legend-top">
+                                        <span>Out of Stock</span>
+                                        <strong>{{ $stPctOut }}% ({{ $stOut }})</strong>
+                                    </div>
+                                    <div class="inv-legend-bar"><span style="width: {{ $stPctOut }}%; background: #DC2626;"></span></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
 
-                <div class="status-row">
-                    <span class="status-label">Workspace</span>
-                    <span class="status-badge">Active</span>
-                </div>
+                    <div class="inv-rail-card">
+                        <div class="inv-rail-header">
+                            <div>
+                                <h3>Recent Activity</h3>
+                                <p>Latest stock movements</p>
+                            </div>
+                            <a href="{{ route('staff.inventory.index') }}" class="inv-rail-link">Full History</a>
+                        </div>
 
+                        <div class="inv-recent-list">
+                            @forelse($recentTransactions ?? [] as $tx)
+                                <div class="inv-recent-item">
+                                    <div class="inv-recent-left">
+                                        <div class="inv-recent-badge" style="{{ $tx->transaction_type === 'stock_in' ? 'background:rgba(22,163,74,0.14);color:#16a34a;' : 'background:rgba(220,38,38,0.14);color:#dc2626;' }}">
+                                            {{ $tx->transaction_type === 'stock_in' ? '+' : '-' }}
+                                        </div>
+                                        <div class="inv-recent-meta">
+                                            <span class="inv-recent-title">{{ $tx->product?->product_name ?? 'Product' }}</span>
+                                            <span class="inv-recent-sub">
+                                                {{ $tx->user?->name ?? 'System' }} · {{ $tx->created_at ? $tx->created_at->format('M d, h:i A') : '' }}
+                                            </span>
+                                        </div>
+                                    </div>
+                                    <div class="inv-recent-right">
+                                        <span class="inv-recent-metric" style="color: {{ $tx->transaction_type === 'stock_in' ? '#16a34a' : '#dc2626' }};">
+                                            {{ $tx->transaction_type === 'stock_in' ? '+' : '-' }}{{ $tx->quantity }}
+                                        </span>
+                                    </div>
+                                </div>
+                            @empty
+                                <p style="font-size: 13px; color: var(--inv-text-muted); padding: 10px 0;">No inventory transactions recorded yet.</p>
+                            @endforelse
+                        </div>
+                    </div>
+                </aside>
             </div>
 
         </section>

@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
@@ -33,6 +33,8 @@
             --navy: #0f172a;
             --background: #f1f5f9;
             --white: #ffffff;
+            --card-bg: #ffffff;
+            --text: #0f172a;
             --text-dark: #0f172a;
             --text-muted: #64748b;
             --border: #e2e8f0;
@@ -42,9 +44,12 @@
             --navy: #060911;
             --background: #090d16;
             --white: #131c2e;
+            --card-bg: #131c2e;
+            --text: #f8fafc;
             --text-dark: #f8fafc;
             --text-muted: #94a3b8;
             --border: #223049;
+            color-scheme: dark;
             background: #090d16 !important;
             color: #f8fafc !important;
         }
@@ -99,9 +104,34 @@
 
         html.dark input, body.dark-mode input,
         html.dark select, body.dark-mode select {
-            background: #0b1120 !important;
+            background: #1e293b !important;
             color: #f8fafc !important;
-            border-color: #223049 !important;
+            border-color: #475569 !important;
+            color-scheme: dark;
+        }
+
+        html.dark select option, body.dark-mode select option {
+            background: #0f172a;
+            color: #f8fafc;
+        }
+
+        html.dark input::placeholder, body.dark-mode input::placeholder {
+            color: #94a3b8;
+        }
+
+        html.dark input:focus, body.dark-mode input:focus,
+        html.dark select:focus, body.dark-mode select:focus {
+            border-color: #3b82f6 !important;
+        }
+
+        html.dark .back-btn, body.dark-mode .back-btn {
+            background: #1e293b !important;
+            color: #60a5fa !important;
+            border-color: #334155 !important;
+        }
+
+        html.dark .back-btn:hover, body.dark-mode .back-btn:hover {
+            background: #283548 !important;
         }
 
         html.dark tfoot td, body.dark-mode tfoot td {
@@ -679,7 +709,15 @@
             table { display: block; width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
             input, select, button, .theme-btn { max-width: 100%; min-height: 42px; font-size: 15px; }
         }
+        h1 { font-size: 28px; font-weight: 700; }
+        h2 { font-size: 18px; font-weight: 700; }
+        table td { font-size: 14px; }
+        table th { font-size: 12px; font-weight: 700; }
+        label { font-size: 14px; font-weight: 600; }
+        input, select { font-size: 15px; }
+        button, .theme-btn { font-size: 14px; font-weight: 600; }
     </style>
+    <link rel="stylesheet" href="{{ asset('css/inventra-theme.css') }}">
 </head>
 
 <body>
@@ -862,7 +900,7 @@
                                 $statusClass = 'status-in';
                             }
 
-                            $stockValue = $item->total_stock * \$item->purchase_price;
+                            $stockValue = $item->total_stock * $item->purchase_price;
 
                             $daysUntilExpiry = null;
                             if ($item->nearest_expiry && !$isExpired) {
@@ -903,7 +941,7 @@
                             </td>
 
                             <td>
-                                ₱{{ number_format(\$item->purchase_price, 2) }}
+                                ₱{{ number_format($item->purchase_price, 2) }}
                             </td>
 
                             <td>
@@ -981,6 +1019,25 @@
             </div>
         </div>
 
+        <form method="GET" action="{{ route('inventory.index') }}#txHistory" id="txHistory" style="display:flex; gap:10px; flex-wrap:wrap; align-items:center; margin-bottom:14px;">
+            <input type="text" name="tx_search" value="{{ $txFilters['tx_search'] ?? '' }}" placeholder="Search product, supplier, or remarks..." style="flex:1; min-width:200px; padding:9px 12px; border:1px solid var(--border); border-radius:8px; background:var(--input-bg); color:var(--text-dark);">
+            <select name="tx_type" style="padding:9px 12px; border:1px solid var(--border); border-radius:8px; background:var(--input-bg); color:var(--text-dark);">
+                <option value="all" {{ ($txFilters['tx_type'] ?? 'all') === 'all' ? 'selected' : '' }}>All Types</option>
+                <option value="stock_in" {{ ($txFilters['tx_type'] ?? '') === 'stock_in' ? 'selected' : '' }}>Stock In</option>
+                <option value="stock_out" {{ ($txFilters['tx_type'] ?? '') === 'stock_out' ? 'selected' : '' }}>Stock Out</option>
+            </select>
+            <select name="tx_user" style="padding:9px 12px; border:1px solid var(--border); border-radius:8px; background:var(--input-bg); color:var(--text-dark);">
+                <option value="">All Users</option>
+                @foreach($txUsers ?? [] as $u)
+                    <option value="{{ $u->id }}" {{ (string) ($txFilters['tx_user'] ?? '') === (string) $u->id ? 'selected' : '' }}>{{ $u->name }}</option>
+                @endforeach
+            </select>
+            <input type="date" name="tx_from" value="{{ $txFilters['tx_from'] ?? '' }}" aria-label="From date" style="padding:9px 12px; border:1px solid var(--border); border-radius:8px; background:var(--input-bg); color:var(--text-dark);">
+            <input type="date" name="tx_to" value="{{ $txFilters['tx_to'] ?? '' }}" aria-label="To date" style="padding:9px 12px; border:1px solid var(--border); border-radius:8px; background:var(--input-bg); color:var(--text-dark);">
+            <button type="submit" style="background:#2563eb; color:#fff; border:none; padding:9px 16px; border-radius:8px; font-weight:700; cursor:pointer;">Filter</button>
+            <a href="{{ route('inventory.index') }}#txHistory" style="padding:9px 14px; border:1px solid var(--border); border-radius:8px; color:var(--text-muted); text-decoration:none; font-weight:600;">Reset</a>
+        </form>
+
         <div class="table-wrapper">
             <table>
                 <thead>
@@ -1033,6 +1090,17 @@
                 </tbody>
             </table>
         </div>
+
+        @if(method_exists($recentTransactions, 'total'))
+            <div id="txPagination" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-top:14px;">
+                <span style="font-size:13px; color:var(--text-muted);">
+                    Showing {{ $recentTransactions->firstItem() ?? 0 }}&ndash;{{ $recentTransactions->lastItem() ?? 0 }} of {{ $recentTransactions->total() }} transaction(s)
+                </span>
+                @if($recentTransactions->hasPages())
+                    <div>{{ $recentTransactions->links('vendor.pagination.custom') }}</div>
+                @endif
+            </div>
+        @endif
     </div>
 
 </div>
@@ -1111,14 +1179,27 @@
                 </select>
             </div>
 
-            <div style="margin-bottom:16px;">
-                <label style="display:block; font-size:14px; font-weight:700; margin-bottom:6px; color:var(--text-dark);">Quantity to Deduct *</label>
-                <input type="number" name="quantity" min="1" required placeholder="Units to issue" style="width:100%;">
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:14px; margin-bottom:16px;">
+                <div>
+                    <label style="display:block; font-size:14px; font-weight:700; margin-bottom:6px; color:var(--text-dark);">Quantity to Deduct *</label>
+                    <input type="number" name="quantity" min="1" required placeholder="Units to issue" style="width:100%;">
+                </div>
+                <div>
+                    <label style="display:block; font-size:14px; font-weight:700; margin-bottom:6px; color:var(--text-dark);">Reason *</label>
+                    <select name="reason" required style="width:100%;">
+                        <option value="">-- Select Reason --</option>
+                        <option value="Dispensed / Gym Use">Dispensed / Gym Use</option>
+                        <option value="Damaged / Spoiled">Damaged / Spoiled</option>
+                        <option value="Expired Stock">Expired Stock</option>
+                        <option value="Missing / Lost">Missing / Lost</option>
+                        <option value="Other">Other</option>
+                    </select>
+                </div>
             </div>
 
             <div style="margin-bottom:20px;">
-                <label style="display:block; font-size:14px; font-weight:700; margin-bottom:6px; color:var(--text-dark);">Reason / Remarks *</label>
-                <input type="text" name="remarks" required placeholder="e.g. Dispensed to gym floor, damaged item disposal, return" style="width:100%;">
+                <label style="display:block; font-size:14px; font-weight:700; margin-bottom:6px; color:var(--text-dark);">Remarks / Details *</label>
+                <input type="text" name="remarks" required maxlength="200" placeholder="e.g. Dispensed for gym floor use, damaged item disposal" style="width:100%;">
             </div>
 
             <div style="display:flex; justify-content:flex-end; gap:10px;">

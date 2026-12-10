@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
@@ -45,6 +45,7 @@
             --text-dark: #f8fafc;
             --text-muted: #94a3b8;
             --border: #223049;
+            color-scheme: dark;
             background: #090d16 !important;
             color: #f8fafc !important;
         }
@@ -79,9 +80,50 @@
 
         html.dark input, body.dark-mode input,
         html.dark select, body.dark-mode select {
-            background: #0b1120 !important;
+            background: #1e293b !important;
             color: #f8fafc !important;
-            border-color: #223049 !important;
+            border-color: #475569 !important;
+            color-scheme: dark;
+        }
+
+        html.dark select option, body.dark-mode select option {
+            background: #0f172a;
+            color: #f8fafc;
+        }
+
+        html.dark input::placeholder, body.dark-mode input::placeholder {
+            color: #94a3b8;
+        }
+
+        html.dark input:focus, body.dark-mode input:focus,
+        html.dark select:focus, body.dark-mode select:focus {
+            border-color: #3b82f6 !important;
+        }
+
+        html.dark .product-name, body.dark-mode .product-name {
+            color: #f8fafc !important;
+        }
+
+        html.dark .brand-name, body.dark-mode .brand-name {
+            color: #cbd5e1 !important;
+        }
+
+        html.dark .price, body.dark-mode .price {
+            color: #e2e8f0 !important;
+        }
+
+        html.dark .empty, body.dark-mode .empty {
+            color: #94a3b8 !important;
+        }
+
+        html.dark .btn-dashboard, body.dark-mode .btn-dashboard {
+            background: #1e293b !important;
+            color: #60a5fa !important;
+            border-color: #334155 !important;
+        }
+
+        html.dark .btn-dashboard:hover, body.dark-mode .btn-dashboard:hover {
+            background: #283548 !important;
         }
 
         body {
@@ -563,7 +605,15 @@
             table { display: block; width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
             input, select, button, .btn { max-width: 100%; min-height: 42px; font-size: 15px; }
         }
+        h1 { font-size: 28px; font-weight: 700; }
+        h2 { font-size: 18px; font-weight: 700; }
+        table td { font-size: 14px; }
+        table th { font-size: 12px; font-weight: 700; }
+        label { font-size: 14px; font-weight: 600; }
+        input, select { font-size: 15px; }
+        button, .btn { font-size: 14px; font-weight: 600; }
     </style>
+    <link rel="stylesheet" href="{{ asset('css/inventra-theme.css') }}">
 </head>
 
 <body>

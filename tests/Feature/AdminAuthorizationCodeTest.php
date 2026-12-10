@@ -24,6 +24,10 @@ class AdminAuthorizationCodeTest extends TestCase
             Schema::create('users', function (Blueprint $table) {
                 $table->id();
                 $table->string('name');
+                $table->string('first_name')->nullable();
+                $table->string('middle_name')->nullable();
+                $table->string('last_name')->nullable();
+                $table->string('name_suffix')->nullable();
                 $table->string('email')->unique();
                 $table->timestamp('email_verified_at')->nullable();
                 $table->string('password');
@@ -88,8 +92,8 @@ class AdminAuthorizationCodeTest extends TestCase
             [
                 'name'     => 'Primary Admin',
                 'password' => bcrypt('password123'),
-                'role'     => 'admin',
-                'status'   => 'active',
+                'role' => 'admin',
+                'status' => 'active',
             ]
         );
 
@@ -98,8 +102,8 @@ class AdminAuthorizationCodeTest extends TestCase
             [
                 'name'     => 'Regular Staff',
                 'password' => bcrypt('password123'),
-                'role'     => 'staff',
-                'status'   => 'active',
+                'role' => 'staff',
+                'status' => 'active',
             ]
         );
     }
@@ -238,13 +242,16 @@ class AdminAuthorizationCodeTest extends TestCase
 
     public function test_login_and_register_views_include_password_toggles_and_no_login_role_selector(): void
     {
-        $loginHtml = view('auth.login')->render();
+        $loginHtml = view('auth.login', ['hasAdmin' => true])->render();
         $this->assertStringContainsString('togglePasswordVisibility', $loginHtml);
         $this->assertStringNotContainsString('name="role"', $loginHtml);
 
-        $registerHtml = view('auth.register')->render();
-        $this->assertStringContainsString('togglePasswordVisibility', $registerHtml);
-        $this->assertStringContainsString('name="admin_authorization_code"', $registerHtml);
+        $bootstrapRegisterHtml = view('auth.register', ['hasAdmin' => false])->render();
+        $this->assertStringContainsString('togglePasswordVisibility', $bootstrapRegisterHtml);
+        $this->assertStringContainsString('First Admin Setup:', $bootstrapRegisterHtml);
+
+        $disabledRegisterHtml = view('auth.register', ['hasAdmin' => true])->render();
+        $this->assertStringContainsString('Public Registration Disabled', $disabledRegisterHtml);
     }
 
     public function test_first_admin_setup_works_without_code_when_no_admin_exists_and_blocks_subsequent_bypass(): void
@@ -253,11 +260,10 @@ class AdminAuthorizationCodeTest extends TestCase
         User::where('role', 'admin')->delete();
         $this->assertEquals(0, User::where('role', 'admin')->count());
 
-        // GET /register exposes First Admin Setup state (requiresAdminCode = false)
+        // GET /register exposes First Admin Setup state when zero Admins exist
         $this->get(route('register'))
             ->assertOk()
-            ->assertSee('First Admin Setup:')
-            ->assertSee('const requiresAdminCode = false;', false);
+            ->assertSee('First Admin Setup:');
 
         // First Admin registration succeeds without an authorization code
         $firstResponse = $this->post(route('register.store'), [
@@ -277,11 +283,10 @@ class AdminAuthorizationCodeTest extends TestCase
         $this->assertEquals('active', $firstAdmin->status);
         $this->assertEquals(1, User::where('role', 'admin')->count());
 
-        // GET /register now permanently disables code-free Admin setup
+        // GET /register now permanently disables public self-registration UI
         $this->get(route('register'))
             ->assertOk()
-            ->assertSee('Admin Authorization Required:')
-            ->assertSee('const requiresAdminCode = true;', false);
+            ->assertSee('Public Registration Disabled');
 
         // Duplicate / simultaneous first-Admin attempt without code is blocked
         $duplicateResponse = $this->post(route('register.store'), [
@@ -296,19 +301,17 @@ class AdminAuthorizationCodeTest extends TestCase
         $this->assertEquals(1, User::where('role', 'admin')->count());
         $this->assertDatabaseMissing('users', ['email' => 'attacker@example.com']);
 
-        // Normal Staff registration remains available
+        // Public Staff self-registration is blocked
         $this->post(route('register.store'), [
             'account_type'          => 'staff',
             'name'                  => 'New Staff',
             'email'                 => 'staff_reg@example.com',
             'password'              => 'password1234',
             'password_confirmation' => 'password1234',
-        ])->assertRedirect('/login');
+        ])->assertSessionHasErrors(['account_type']);
 
-        $this->assertDatabaseHas('users', [
-            'email'  => 'staff_reg@example.com',
-            'role'   => 'staff',
-            'status' => 'inactive',
+        $this->assertDatabaseMissing('users', [
+            'email' => 'staff_reg@example.com',
         ]);
 
         // Subsequent Admin registration succeeds when using a code generated by the first Admin
@@ -326,7 +329,7 @@ class AdminAuthorizationCodeTest extends TestCase
 
         $this->assertDatabaseHas('users', [
             'email'  => 'attacker@example.com',
-            'role'   => 'admin',
+            'role' => 'admin',
             'status' => 'active',
         ]);
     }

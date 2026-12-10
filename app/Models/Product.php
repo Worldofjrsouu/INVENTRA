@@ -55,5 +55,19 @@ class Product extends Model
         return $this->hasMany(InventoryTransaction::class);
     }
 
+    /**
+     * Relationship: Supplier delivery monitoring records referencing this product.
+     */
+    public function supplierDeliveries(): HasMany
+    {
+        return $this->hasMany(SupplierDelivery::class, 'product_id');
+    }
 
+    /**
+     * Relationship: Internal replenishment requests referencing this product.
+     */
+    public function replenishmentRequests(): HasMany
+    {
+        return $this->hasMany(ReplenishmentRequest::class, 'product_id');
+    }
 }

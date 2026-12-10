@@ -27,6 +27,10 @@ class StaffInventoryOperationsTest extends TestCase
             Schema::create('users', function (Blueprint $table) {
                 $table->id();
                 $table->string('name');
+                $table->string('first_name')->nullable();
+                $table->string('middle_name')->nullable();
+                $table->string('last_name')->nullable();
+                $table->string('name_suffix')->nullable();
                 $table->string('email')->unique();
                 $table->timestamp('email_verified_at')->nullable();
                 $table->string('password');
@@ -94,8 +98,8 @@ class StaffInventoryOperationsTest extends TestCase
             [
                 'name'     => 'Operations Staff',
                 'password' => bcrypt('password123'),
-                'role'     => 'staff',
-                'status'   => 'active',
+                'role' => 'staff',
+                'status' => 'active',
             ]
         );
 
@@ -104,8 +108,8 @@ class StaffInventoryOperationsTest extends TestCase
             [
                 'name'     => 'Operations Admin',
                 'password' => bcrypt('password123'),
-                'role'     => 'admin',
-                'status'   => 'active',
+                'role' => 'admin',
+                'status' => 'active',
             ]
         );
 
@@ -142,7 +146,9 @@ class StaffInventoryOperationsTest extends TestCase
             ->assertSee('Inventory Overview')
             ->assertSee('Whey Protein Isolate')
             ->assertSee('Low (10 left)')
-            ->assertSee('Purchased at Gym');
+            ->assertSee('Dispensed / Gym Use')
+            ->assertDontSee('id="staffNotifBar"', false)
+            ->assertDontSee('Purchased at Gym');
 
         $this->actingAs($this->staff)
             ->get(route('staff.inventory.index'))
@@ -193,8 +199,8 @@ class StaffInventoryOperationsTest extends TestCase
             ->post(route('staff.inventory.stock-out'), [
                 'product_id' => $this->product->id,
                 'quantity'   => 3,
-                'reason'     => 'Purchased at Gym',
-                'remarks'    => 'Member front-desk pickup',
+                'reason'     => 'Dispensed / Gym Use',
+                'remarks'    => 'Gym floor dispensing',
             ])
             ->assertRedirect(route('staff.inventory.index'))
             ->assertSessionHas('success');
@@ -207,7 +213,7 @@ class StaffInventoryOperationsTest extends TestCase
             'user_id'          => $this->staff->id,
             'transaction_type' => 'stock_out',
             'quantity'         => 3,
-            'remarks'          => '[Purchased at Gym] Member front-desk pickup',
+            'remarks'          => '[Dispensed / Gym Use] Gym floor dispensing',
         ]);
 
         // Damaged / Expired / Missing also accepted; overdraft rejected

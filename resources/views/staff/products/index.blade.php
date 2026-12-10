@@ -1,4 +1,4 @@
-﻿@extends('layouts.app')
+@extends('layouts.app')
 
 @section('content')
 <div class="container" style="width: 100%; max-width: 100%; margin: 0; padding: 30px; box-sizing: border-box;">
@@ -6,7 +6,7 @@
     <!-- PAGE HEADING -->
     <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 15px; margin-bottom: 25px;">
         <div>
-            <h1 style="font-size: 30px; font-weight: 800; color: var(--text-dark); margin: 0 0 6px 0;">Product Catalog</h1>
+            <h1 style="font-size: 28px; font-weight: 800; color: var(--text-dark); margin: 0 0 6px 0;">Product Catalog</h1>
             <p style="color: var(--text-muted); font-size: 14px; margin: 0;">Browse and search the supplements available in the system.</p>
         </div>
 

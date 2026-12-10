@@ -121,14 +121,14 @@ class InventoryController extends Controller
     }
 
     /**
-     * Record Stock-Out (Purchased at Gym, Damaged, Expired, Missing, Other) by Staff.
+     * Record Stock-Out (Dispensed / Gym Use, Damaged, Expired, Missing, Other) by Staff.
      */
     public function stockOut(Request $request, InventoryService $inventoryService)
     {
         $validated = $request->validate([
             'product_id' => ['required', 'exists:products,id'],
             'quantity'   => ['required', 'integer', 'min:1'],
-            'reason'     => ['required', 'string', 'in:Purchased at Gym,Damaged / Spoiled,Expired Stock,Missing / Lost,Other'],
+            'reason'     => ['required', 'string', 'in:Dispensed / Gym Use,Damaged / Spoiled,Expired Stock,Missing / Lost,Other'],
             'remarks'    => ['required', 'string', 'max:200'],
         ]);
 

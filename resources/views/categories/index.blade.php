@@ -5,7 +5,7 @@
 @section('content')
 <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; margin-bottom:20px;">
     <div>
-        <h1 style="margin:0; font-size:24px; font-weight:800;">Supplement Categories</h1>
+        <h1 style="margin:0; font-size:28px; font-weight:800;">Supplement Categories</h1>
         <p style="margin:4px 0 0; color:var(--text-muted); font-size:14px;">Organize gym supplements into normalized categories.</p>
     </div>
     <button type="button" onclick="openAddCategoryModal()" class="btn btn-primary" style="padding:10px 16px; border-radius:8px; font-weight:700; cursor:pointer;">

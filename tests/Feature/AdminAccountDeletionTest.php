@@ -29,6 +29,10 @@ class AdminAccountDeletionTest extends TestCase
             Schema::create('users', function (Blueprint $table) {
                 $table->id();
                 $table->string('name');
+                $table->string('first_name')->nullable();
+                $table->string('middle_name')->nullable();
+                $table->string('last_name')->nullable();
+                $table->string('name_suffix')->nullable();
                 $table->string('email')->unique();
                 $table->timestamp('email_verified_at')->nullable();
                 $table->string('password');
@@ -102,24 +106,24 @@ class AdminAccountDeletionTest extends TestCase
             'name'     => 'Admin One',
             'email'    => 'del_admin1@example.com',
             'password' => Hash::make('password123'),
-            'role'     => 'admin',
-            'status'   => 'active',
+            'role' => 'admin',
+            'status' => 'active',
         ]);
 
         $this->admin2 = User::create([
             'name'     => 'Admin Two',
             'email'    => 'del_admin2@example.com',
             'password' => Hash::make('password123'),
-            'role'     => 'admin',
-            'status'   => 'active',
+            'role' => 'admin',
+            'status' => 'active',
         ]);
 
         $this->staff = User::create([
             'name'     => 'Staff Member',
             'email'    => 'del_staff@example.com',
             'password' => Hash::make('password123'),
-            'role'     => 'staff',
-            'status'   => 'active',
+            'role' => 'staff',
+            'status' => 'active',
         ]);
 
         $this->category = Category::firstOrCreate(['slug' => 'protein'], ['name' => 'Protein']);

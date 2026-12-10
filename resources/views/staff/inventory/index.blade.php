@@ -1,4 +1,4 @@
-﻿@extends('layouts.app')
+@extends('layouts.app')
 
 @section('content')
 <style>
@@ -66,9 +66,13 @@
         background: #1b263d !important;
     }
     html.dark .inventory-search input, body.dark-mode .inventory-search input {
-        background: #0b1120 !important;
+        background: #1e293b !important;
         color: #f8fafc !important;
-        border-color: #223049 !important;
+        border-color: #475569 !important;
+        color-scheme: dark;
+    }
+    html.dark .inventory-search input::placeholder, body.dark-mode .inventory-search input::placeholder {
+        color: #94a3b8;
     }
     html.dark .dup-badge, body.dark-mode .dup-badge {
         background: rgba(37, 99, 235, 0.2) !important;

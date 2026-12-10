@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
@@ -35,6 +35,7 @@
             --background: #f1f5f9;
             --white: #ffffff;
             --card-bg: #ffffff;
+            --text: #0f172a;
             --text-dark: #0f172a;
             --text-muted: #64748b;
             --border: #e2e8f0;
@@ -46,13 +47,15 @@
             --background: #090d16;
             --white: #131c2e;
             --card-bg: #131c2e;
+            --text: #f8fafc;
             --text-dark: #f8fafc;
             --text-muted: #94a3b8;
             --border: #223049;
             --navy: #060911;
             --navy-light: #0d1525;
             --primary-light: rgba(37, 99, 235, 0.2);
-            --input-bg: #0b1120;
+            --input-bg: #1e293b;
+            color-scheme: dark;
             background: #090d16 !important;
             color: #f8fafc !important;
         }
@@ -137,11 +140,11 @@
         .app-sidebar.staff-sidebar {
             background: #0F172A !important;
             padding: 25px 18px;
-            font-family: Arial, Helvetica, sans-serif;
+            font-family: 'Segoe UI', Arial, sans-serif;
         }
 
         .app-sidebar.staff-sidebar * {
-            font-family: Arial, Helvetica, sans-serif;
+            font-family: 'Segoe UI', Arial, sans-serif;
         }
 
         .app-sidebar.staff-sidebar .app-brand {
@@ -176,7 +179,7 @@
             text-decoration: none;
             padding: 12px 14px;
             border-radius: 8px;
-            font-size: 16px;
+            font-size: 14px;
             font-weight: 500;
             transition: all 0.2s ease;
         }
@@ -318,6 +321,13 @@
             flex: 1;
             min-width: 0;
         }
+        .app-content h1 { font-size: 28px; font-weight: 700; }
+        .app-content h2 { font-size: 18px; font-weight: 700; }
+        .app-content table td { font-size: 14px; }
+        .app-content table th { font-size: 12px; font-weight: 700; }
+        .app-content label { font-size: 14px; font-weight: 600; }
+        .app-content input, .app-content select { font-size: 15px; }
+        .app-content button, .app-content .btn { font-size: 14px; font-weight: 600; }
 
         /* UNIVERSAL DARK MODE CARD & ELEMENT STYLES */
         html.dark .card,
@@ -351,15 +361,41 @@
         body.dark-mode select,
         html.dark textarea,
         body.dark-mode textarea {
-            background: #0b1120 !important;
+            background: #1e293b !important;
             color: #f8fafc !important;
-            border-color: #223049 !important;
+            border-color: #475569 !important;
+            color-scheme: dark;
+        }
+
+        html.dark select option,
+        body.dark-mode select option {
+            background: #0f172a;
+            color: #f8fafc;
+        }
+
+        html.dark input::placeholder,
+        body.dark-mode input::placeholder,
+        html.dark textarea::placeholder,
+        body.dark-mode textarea::placeholder {
+            color: #94a3b8;
+        }
+
+        html.dark input:disabled,
+        body.dark-mode input:disabled,
+        html.dark select:disabled,
+        body.dark-mode select:disabled,
+        html.dark textarea:disabled,
+        body.dark-mode textarea:disabled {
+            opacity: 0.65;
+            color: #94a3b8 !important;
         }
 
         html.dark input:focus,
         body.dark-mode input:focus,
         html.dark select:focus,
-        body.dark-mode select:focus {
+        body.dark-mode select:focus,
+        html.dark textarea:focus,
+        body.dark-mode textarea:focus {
             border-color: #3b82f6 !important;
         }
 
@@ -423,9 +459,9 @@
 
         /* NOTIFICATIONS BAR & DROPDOWN */
         .notification-bar-banner {
-            background: linear-gradient(90deg, #1e293b, #0f172a);
-            border-bottom: 1px solid #334155;
-            color: #ffffff;
+            background: linear-gradient(90deg, #eff6ff, #f8fafc);
+            border-bottom: 1px solid #bfdbfe;
+            color: #0f172a;
             padding: 10px 24px;
             font-size: 13px;
         }
@@ -433,6 +469,7 @@
         html.dark .notification-bar-banner, body.dark-mode .notification-bar-banner {
             background: linear-gradient(90deg, #0d1525, #080c14) !important;
             border-color: #1e293b !important;
+            color: #ffffff !important;
         }
 
         .notification-bar-content {
@@ -476,8 +513,12 @@
         }
 
         .notif-desc-text {
-            color: #cbd5e1;
+            color: #475569;
             margin-left: 6px;
+        }
+
+        html.dark .notif-desc-text, body.dark-mode .notif-desc-text {
+            color: #cbd5e1;
         }
 
         .notif-action-link {
@@ -501,7 +542,7 @@
         .notif-dismiss-btn {
             background: transparent;
             border: none;
-            color: #94a3b8;
+            color: #64748b;
             cursor: pointer;
             padding: 4px;
             border-radius: 4px;
@@ -512,7 +553,16 @@
         }
 
         .notif-dismiss-btn:hover {
-            color: white;
+            color: #0f172a;
+            background: rgba(15, 23, 42, 0.08);
+        }
+
+        html.dark .notif-dismiss-btn, body.dark-mode .notif-dismiss-btn {
+            color: #94a3b8;
+        }
+
+        html.dark .notif-dismiss-btn:hover, body.dark-mode .notif-dismiss-btn:hover {
+            color: #ffffff;
             background: rgba(255, 255, 255, 0.1);
         }
 
@@ -709,11 +759,11 @@
             .app-sidebar.staff-sidebar {
             background: #0F172A !important;
             padding: 25px 18px;
-            font-family: Arial, Helvetica, sans-serif;
+            font-family: 'Segoe UI', Arial, sans-serif;
         }
 
         .app-sidebar.staff-sidebar * {
-            font-family: Arial, Helvetica, sans-serif;
+            font-family: 'Segoe UI', Arial, sans-serif;
         }
 
         .app-sidebar.staff-sidebar .app-brand {
@@ -884,6 +934,7 @@
             }
         }
     </style>
+    <link rel="stylesheet" href="{{ asset('css/inventra-theme.css') }}">
 </head>
 <body>
 
@@ -891,6 +942,17 @@
         <div class="app-brand">
             <x-inventra-logo size="sm" :showTagline="true" />
         </div>
+
+        @if(auth()->check())
+            <div class="inv-sidebar-profile">
+                <div class="inv-sidebar-avatar">
+                    {{ strtoupper(substr(auth()->user()->name, 0, 1)) }}
+                </div>
+                <span class="inv-sidebar-welcome">Welcome Back,</span>
+                <span class="inv-sidebar-username">{{ auth()->user()->name }}</span>
+                <span class="inv-sidebar-role">{{ auth()->user()->roleLabel() }}</span>
+            </div>
+        @endif
 
         @if(auth()->check() && auth()->user()->role === 'admin')
             <div class="app-nav-label">Admin Menu</div>
@@ -910,14 +972,45 @@
                 <a href="{{ route('inventory.index') }}" class="app-nav-link {{ request()->routeIs('inventory.index') ? 'active' : '' }}">
                     <i data-lucide="boxes" class="app-nav-icon"></i> <span>Inventory</span>
                 </a>
+                <a href="{{ route('admin.deliveries.index') }}" class="app-nav-link {{ request()->routeIs('admin.deliveries.*') ? 'active' : '' }}">
+                    <i data-lucide="package-check" class="app-nav-icon"></i> <span>Deliveries</span>
+                </a>
+                <a href="{{ route('admin.replenishment-requests.index') }}" class="app-nav-link {{ request()->routeIs('admin.replenishment-requests.*') ? 'active' : '' }}">
+                    <i data-lucide="clipboard-check" class="app-nav-icon"></i> <span>Replenishment</span>
+                </a>
                 <a href="{{ route('reports.index') }}" class="app-nav-link {{ request()->routeIs('reports.index') ? 'active' : '' }}">
                     <i data-lucide="bar-chart-3" class="app-nav-icon"></i> <span>Reports</span>
                 </a>
                 <a href="{{ route('admin.staff.index') }}" class="app-nav-link {{ request()->routeIs('admin.staff.*') ? 'active' : '' }}">
-                    <i data-lucide="users" class="app-nav-icon"></i> <span>Staff Accounts</span>
+                    <i data-lucide="users" class="app-nav-icon"></i> <span>User Accounts</span>
                 </a>
                 <a href="{{ route('settings.index') }}" class="app-nav-link {{ request()->routeIs('settings.*') ? 'active' : '' }}">
                     <i data-lucide="settings" class="app-nav-icon"></i> <span>Settings</span>
+                </a>
+            </nav>
+        @elseif(auth()->check() && auth()->user()->role === 'procurement')
+            <div class="app-nav-label">Procurement Menu</div>
+            <nav class="app-nav">
+                <a href="{{ route('procurement.dashboard') }}" class="app-nav-link {{ request()->routeIs('procurement.dashboard') ? 'active' : '' }}">
+                    <i data-lucide="layout-dashboard" class="app-nav-icon"></i> <span>Dashboard</span>
+                </a>
+                <a href="{{ route('procurement.products.index') }}" class="app-nav-link {{ request()->routeIs('procurement.products.*') ? 'active' : '' }}">
+                    <i data-lucide="package" class="app-nav-icon"></i> <span>Products</span>
+                </a>
+                <a href="{{ route('procurement.suppliers.index') }}" class="app-nav-link {{ request()->routeIs('procurement.suppliers.*') ? 'active' : '' }}">
+                    <i data-lucide="truck" class="app-nav-icon"></i> <span>Suppliers</span>
+                </a>
+                <a href="{{ route('procurement.replenishment-requests.index') }}" class="app-nav-link {{ request()->routeIs('procurement.replenishment-requests.*') ? 'active' : '' }}">
+                    <i data-lucide="clipboard-check" class="app-nav-icon"></i> <span>Approved Requests</span>
+                </a>
+                <a href="{{ route('procurement.deliveries.index') }}" class="app-nav-link {{ request()->routeIs('procurement.deliveries.*') ? 'active' : '' }}">
+                    <i data-lucide="package-check" class="app-nav-icon"></i> <span>Deliveries</span>
+                </a>
+                <a href="{{ route('procurement.reports.index') }}" class="app-nav-link {{ request()->routeIs('procurement.reports.*') ? 'active' : '' }}">
+                    <i data-lucide="bar-chart-3" class="app-nav-icon"></i> <span>Reports</span>
+                </a>
+                <a href="{{ route('procurement.account.index') }}" class="app-nav-link {{ request()->routeIs('procurement.account.*') || request()->routeIs('procurement.settings.*') ? 'active' : '' }}">
+                    <i data-lucide="user-cog" class="app-nav-icon"></i> <span>Own Account</span>
                 </a>
             </nav>
         @else
@@ -932,6 +1025,12 @@
                 <a href="{{ route('staff.inventory.index') }}" class="app-nav-link {{ request()->routeIs('staff.inventory.*') ? 'active' : '' }}">
                     <i data-lucide="boxes" class="app-nav-icon"></i> <span>Inventory</span>
                 </a>
+                <a href="{{ route('staff.deliveries.index') }}" class="app-nav-link {{ request()->routeIs('staff.deliveries.*') ? 'active' : '' }}">
+                    <i data-lucide="package-check" class="app-nav-icon"></i> <span>Deliveries</span>
+                </a>
+                <a href="{{ route('staff.replenishment-requests.index') }}" class="app-nav-link {{ request()->routeIs('staff.replenishment-requests.*') ? 'active' : '' }}">
+                    <i data-lucide="clipboard-list" class="app-nav-icon"></i> <span>Replenishment</span>
+                </a>
                 <a href="{{ route('staff.suppliers.index') }}" class="app-nav-link {{ request()->routeIs('staff.suppliers.*') ? 'active' : '' }}">
                     <i data-lucide="truck" class="app-nav-icon"></i> <span>Suppliers</span>
                 </a>
@@ -941,7 +1040,17 @@
             </nav>
         @endif
 
-        <div class="app-sidebar-footer">
+        @if(auth()->check())
+            <form action="{{ route('logout') }}" method="POST" class="inv-sidebar-logout-form">
+                @csrf
+                <button type="submit" class="inv-sidebar-logout-btn">
+                    <i data-lucide="log-out" style="width: 17px; height: 17px;"></i>
+                    <span>Log Out</span>
+                </button>
+            </form>
+        @endif
+
+        <div class="app-sidebar-footer" style="margin-top: 12px; border-top: none; padding-top: 8px;">
             INVENTRA<br>
             Management System
         </div>
@@ -953,11 +1062,10 @@
                 <span class="app-topbar-title">
                     @if(auth()->check() && auth()->user()->role === 'admin')
                         Administrator Workspace
+                    @elseif(auth()->check() && auth()->user()->role === 'procurement')
+                        Procurement Officer Workspace
                     @else
                         Staff Workspace
-                        @if(auth()->check() && auth()->user()->position)
-                            — <strong style="color: var(--primary);">{{ auth()->user()->position }}</strong>
-                        @endif
                     @endif
                 </span>
             </div>
@@ -980,6 +1088,8 @@
                             </div>
                             @if(auth()->check() && auth()->user()->role === 'admin')
                                 <a href="{{ route('inventory.index') }}" style="font-size: 11px; color: #2563eb; font-weight: 600; text-decoration: none;">View All</a>
+                            @elseif(auth()->check() && auth()->user()->role === 'procurement')
+                                <a href="{{ route('procurement.reports.index') }}" style="font-size: 11px; color: #2563eb; font-weight: 600; text-decoration: none;">View All</a>
                             @else
                                 <a href="{{ route('staff.inventory.index') }}" style="font-size: 11px; color: #2563eb; font-weight: 600; text-decoration: none;">View All</a>
                             @endif
@@ -1024,7 +1134,7 @@
                     </div>
                     <div>
                         <p class="app-user-name">{{ auth()->user()->name }}</p>
-                        <span class="app-user-role">{{ auth()->user()->position ?: ucfirst(auth()->user()->role) }}</span>
+                        <span class="app-user-role">{{ auth()->user()->roleLabel() }}</span>
                     </div>
 
                     <form action="{{ route('logout') }}" method="POST">
@@ -1061,8 +1171,8 @@
                     </div>
 
                     <div style="display: flex; align-items: center; gap: 10px;">
-                        <a href="{{ auth()->check() && auth()->user()->role === 'staff' ? route('staff.inventory.index') : route('inventory.index') }}" class="notif-action-link">
-                            <span>Audit Inventory</span>
+                        <a href="{{ auth()->check() && auth()->user()->role === 'staff' ? route('staff.inventory.index') : (auth()->check() && auth()->user()->role === 'procurement' ? route('procurement.reports.index') : route('inventory.index')) }}" class="notif-action-link">
+                            <span>{{ auth()->check() && auth()->user()->role === 'procurement' ? 'View Replenishment' : 'Audit Inventory' }}</span>
                             <i data-lucide="arrow-right" style="width: 13px; height: 13px;"></i>
                         </a>
                         <button type="button" onclick="dismissNotificationBar()" class="notif-dismiss-btn" title="Dismiss notification bar">

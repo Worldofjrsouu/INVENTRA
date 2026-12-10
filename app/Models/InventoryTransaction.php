@@ -24,11 +24,11 @@ class InventoryTransaction extends Model
     ];
 
     /**
-     * Relationship: The product moved or adjusted.
+     * Relationship: The product moved or adjusted (includes archived products for audit history).
      */
     public function product(): BelongsTo
     {
-        return $this->belongsTo(Product::class);
+        return $this->belongsTo(Product::class)->withTrashed();
     }
 
     /**
@@ -40,11 +40,11 @@ class InventoryTransaction extends Model
     }
 
     /**
-     * Relationship: The supplier from which stock was received (for stock_in).
+     * Relationship: The supplier from which stock was received (includes archived suppliers for audit history).
      */
     public function supplier(): BelongsTo
     {
-        return $this->belongsTo(Supplier::class);
+        return $this->belongsTo(Supplier::class)->withTrashed();
     }
 
 

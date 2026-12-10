@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Supplier;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Schema;
 
 class SupplierController extends Controller
 {
@@ -99,11 +100,13 @@ class SupplierController extends Controller
         $supplier = Supplier::findOrFail($id);
         $name = $supplier->supplier_name;
 
-        if ($supplier->products()->withTrashed()->exists() || $supplier->inventoryTransactions()->exists()) {
+        $hasDeliveries = Schema::hasTable('supplier_deliveries') && $supplier->supplierDeliveries()->exists();
+
+        if ($supplier->products()->withTrashed()->exists() || $supplier->inventoryTransactions()->exists() || $hasDeliveries) {
             $supplier->delete();
 
             return redirect()->route('suppliers.index')
-                ->with('success', "Supplier \"{$name}\" is linked to existing products or inventory history and was archived instead of permanently deleted.");
+                ->with('success', "Supplier \"{$name}\" is linked to existing products, inventory history, or supplier delivery records and was archived instead of permanently deleted.");
         }
 
         $supplier->forceDelete();

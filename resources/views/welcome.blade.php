@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
@@ -775,6 +775,13 @@
 
         /* RESPONSIVE */
         @media (max-width: 900px) {
+            .hero > *,
+            .hero-grid > *,
+            .features-grid > *,
+            .products-grid > * {
+                min-width: 0;
+            }
+
             .hero-grid {
                 grid-template-columns: 1fr;
                 gap: 40px;
@@ -822,6 +829,20 @@
             .cta-box {
                 padding: 36px 20px;
             }
+        }
+
+        @media (max-width: 480px) {
+            .landing-nav { padding: 12px 16px; }
+            .nav-container { flex-wrap: wrap; gap: 10px; }
+            .hero { padding: 32px 16px; grid-template-columns: 1fr; gap: 24px; }
+            .hero-badge { max-width: 100%; white-space: normal; word-break: break-word; font-size: 12px; }
+            .hero h1 { font-size: 28px; line-height: 1.2; word-break: break-word; }
+            .hero p { font-size: 15px; max-width: 100%; word-break: break-word; }
+            .hero-actions, .cta-btn-group { flex-wrap: wrap; width: 100%; }
+            .hero-actions a, .cta-btn-group a { max-width: 100%; }
+            .features-section, .catalog-section, .cta-banner, .landing-footer { padding-left: 16px; padding-right: 16px; }
+            .features-grid, .products-grid { grid-template-columns: 1fr; }
+            img { max-width: 100%; height: auto; }
         }
 
         @media (max-width: 400px) {

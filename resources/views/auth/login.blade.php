@@ -362,7 +362,7 @@
 
     <div class="auth-notice">
         <i data-lucide="shield-check" style="width: 17px; height: 17px; color: #2563eb; flex-shrink: 0; margin-top: 1px;"></i>
-        <span>Your role (Admin or Staff) is detected automatically upon sign-in.</span>
+        <span>Your role (Admin, Staff, or Procurement Officer) is detected automatically upon sign-in.</span>
     </div>
 
     @if(session('success'))
@@ -435,10 +435,16 @@
     <div class="links">
         <a href="{{ route('password.request') }}">Forgot Password?</a>
         <div style="margin-top: 12px; padding-top: 12px; border-top: 1px dashed var(--input-border);">
-            <span style="display: block; margin-bottom: 6px; font-weight: 500;">Need an account?</span>
-            <a href="{{ route('register') }}" id="register-link" style="display: inline-flex; align-items: center; gap: 5px; font-size: 13px;">
-                <i data-lucide="user-plus" style="width: 14px; height: 14px;"></i> Create Account
-            </a>
+            @if(!($hasAdmin ?? true))
+                <span style="display: block; margin-bottom: 6px; font-weight: 500;">Initial System Setup</span>
+                <a href="{{ route('register') }}" id="register-link" style="display: inline-flex; align-items: center; gap: 5px; font-size: 13px;">
+                    <i data-lucide="shield-check" style="width: 14px; height: 14px;"></i> First Admin Setup
+                </a>
+            @else
+                <span style="display: block; font-size: 12.5px; color: var(--text-muted);">
+                    Need an account? Contact your system Administrator.
+                </span>
+            @endif
         </div>
     </div>
 

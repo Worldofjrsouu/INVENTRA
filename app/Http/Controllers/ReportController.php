@@ -170,7 +170,6 @@ class ReportController extends Controller
                 'Stock Quantity',
                 'Low Stock Threshold',
                 'Purchase Price',
-                'Selling Price',
                 'Expiration Date',
                 'Stock Status',
             ]);

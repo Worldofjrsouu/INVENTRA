@@ -77,14 +77,18 @@ class StaffViewsTest extends TestCase
 
     public function test_register_view_has_separated_staff_and_admin_options(): void
     {
-        $html = view('auth.register')->render();
-        $this->assertStringContainsString('name="name"', $html);
-        $this->assertStringContainsString('name="email"', $html);
-        $this->assertStringContainsString('name="password"', $html);
-        $this->assertStringContainsString('name="password_confirmation"', $html);
-        $this->assertStringContainsString('type="submit"', $html);
-        $this->assertStringContainsString('Create Staff Account', $html);
-        $this->assertStringContainsString(route('register.store'), $html);
+        $bootstrapHtml = view('auth.register', ['hasAdmin' => false])->render();
+        $this->assertStringContainsString('name="first_name"', $bootstrapHtml);
+        $this->assertStringContainsString('name="email"', $bootstrapHtml);
+        $this->assertStringContainsString('name="password"', $bootstrapHtml);
+        $this->assertStringContainsString('name="password_confirmation"', $bootstrapHtml);
+        $this->assertStringContainsString('type="submit"', $bootstrapHtml);
+        $this->assertStringContainsString('Create Initial Admin Account', $bootstrapHtml);
+        $this->assertStringContainsString(route('register.store'), $bootstrapHtml);
+
+        $disabledHtml = view('auth.register', ['hasAdmin' => true])->render();
+        $this->assertStringContainsString('Public Registration Disabled', $disabledHtml);
+        $this->assertStringContainsString('Proceed to Sign In', $disabledHtml);
     }
 
     public function test_landing_page_renders_with_welcome_supplement_pictures_and_login_option(): void

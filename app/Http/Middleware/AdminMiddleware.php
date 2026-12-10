@@ -19,6 +19,9 @@ class AdminMiddleware
             if (Auth::user()->role === 'staff') {
                 return redirect()->route('staff.dashboard');
             }
+            if (Auth::user()->role === 'procurement') {
+                return redirect()->route('procurement.dashboard');
+            }
             abort(403, 'Access denied. Admin privileges required.');
         }
 

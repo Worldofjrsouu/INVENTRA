@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
@@ -48,6 +48,7 @@
             --muted: #94a3b8;
             --text-muted: #94a3b8;
             --border: #223049;
+            color-scheme: dark;
             background: #090d16 !important;
             color: #f8fafc !important;
         }
@@ -63,8 +64,26 @@
         html.dark .panel-header h2, body.dark-mode .panel-header h2,
         html.dark h1, body.dark-mode h1,
         html.dark .stat-card h2, body.dark-mode .stat-card h2,
-        html.dark .filter-title, body.dark-mode .filter-title {
+        html.dark .filter-title, body.dark-mode .filter-title,
+        html.dark .empty-state strong, body.dark-mode .empty-state strong,
+        html.dark .low-stock-item strong, body.dark-mode .low-stock-item strong,
+        html.dark .customer-name, body.dark-mode .customer-name {
             color: #f8fafc !important;
+        }
+
+        html.dark .filter-section label, body.dark-mode .filter-section label {
+            color: #e2e8f0 !important;
+        }
+
+        html.dark .btn-secondary, body.dark-mode .btn-secondary {
+            background: #1e293b !important;
+            color: #f8fafc !important;
+            border: 1px solid #334155 !important;
+        }
+
+        html.dark td[style*="color: #64748b"],
+        body.dark-mode td[style*="color: #64748b"] {
+            color: #94a3b8 !important;
         }
 
         html.dark table, body.dark-mode table {
@@ -89,9 +108,30 @@
 
         html.dark input, body.dark-mode input,
         html.dark select, body.dark-mode select {
-            background: #0b1120 !important;
+            background: #1e293b !important;
             color: #f8fafc !important;
-            border-color: #223049 !important;
+            border-color: #475569 !important;
+            color-scheme: dark;
+        }
+
+        html.dark select option, body.dark-mode select option {
+            background: #0f172a;
+            color: #f8fafc;
+        }
+
+        html.dark input::placeholder, body.dark-mode input::placeholder {
+            color: #94a3b8;
+        }
+
+        html.dark input:focus, body.dark-mode input:focus,
+        html.dark select:focus, body.dark-mode select:focus {
+            border-color: #3b82f6 !important;
+        }
+
+        html.dark input:disabled, body.dark-mode input:disabled,
+        html.dark select:disabled, body.dark-mode select:disabled {
+            opacity: 0.65;
+            color: #94a3b8 !important;
         }
 
         * {
@@ -642,6 +682,9 @@
             }
 
             .filter-section select,
+            .filter-section input[type="text"],
+            .filter-section input[type="date"],
+            #reportFilterForm > div > span,
             .filter-section .btn {
                 width: 100%;
             }
@@ -731,7 +774,15 @@
             table { display: block; width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
             input, select, button, .btn { max-width: 100%; min-height: 42px; font-size: 15px; }
         }
+        h1 { font-size: 28px; font-weight: 700; }
+        h2 { font-size: 18px; font-weight: 700; }
+        table td { font-size: 14px; }
+        table th { font-size: 12px; font-weight: 700; }
+        label { font-size: 14px; font-weight: 600; }
+        input, select { font-size: 15px; }
+        button, .btn { font-size: 14px; font-weight: 600; }
     </style>
+    <link rel="stylesheet" href="{{ asset('css/inventra-theme.css') }}">
 </head>
 
 <body>

@@ -12,7 +12,7 @@ use Illuminate\Support\Facades\DB;
 
 class InventoryController extends Controller
 {
-    public function index(InventoryService $inventoryService)
+    public function index(Request $request, InventoryService $inventoryService)
     {
         $products = Product::with('supplier')->orderBy('product_name', 'asc')->get();
         $suppliers = Supplier::orderBy('supplier_name', 'asc')->get();
@@ -56,11 +56,31 @@ class InventoryController extends Controller
             ->orderBy('products.product_name')
             ->get();
 
-        // Recent stock transactions audit log
-        $recentTransactions = InventoryTransaction::with(['product', 'user', 'supplier'])
+        // Paginated stock movement audit log with preserved filters
+        $txType   = in_array($request->query('tx_type'), ['stock_in', 'stock_out'], true) ? $request->query('tx_type') : 'all';
+        $txUser   = $request->query('tx_user');
+        $txFrom   = $request->query('tx_from');
+        $txTo     = $request->query('tx_to');
+        $txSearch = trim((string) $request->query('tx_search', ''));
+
+        $recentTransactions = InventoryTransaction::with(['product.supplier', 'user', 'supplier'])
+            ->when($txType !== 'all', fn ($q) => $q->where('transaction_type', $txType))
+            ->when($txUser, fn ($q) => $q->where('user_id', (int) $txUser))
+            ->when($txFrom, fn ($q) => $q->whereDate('created_at', '>=', $txFrom))
+            ->when($txTo, fn ($q) => $q->whereDate('created_at', '<=', $txTo))
+            ->when($txSearch !== '', function ($q) use ($txSearch) {
+                $q->where(function ($sub) use ($txSearch) {
+                    $sub->where('remarks', 'like', "%{$txSearch}%")
+                        ->orWhereHas('product', fn ($p) => $p->withTrashed()->where('product_name', 'like', "%{$txSearch}%"))
+                        ->orWhereHas('supplier', fn ($s) => $s->withTrashed()->where('supplier_name', 'like', "%{$txSearch}%"));
+                });
+            })
             ->latest()
-            ->take(20)
-            ->get();
+            ->paginate(15, ['*'], 'history_page')
+            ->withQueryString();
+
+        $txUsers = \App\Models\User::orderBy('name')->get(['id', 'name']);
+        $txFilters = ['tx_type' => $txType, 'tx_user' => $txUser, 'tx_from' => $txFrom, 'tx_to' => $txTo, 'tx_search' => $txSearch];
 
         return view('inventory.index', compact(
             'products',
@@ -72,7 +92,9 @@ class InventoryController extends Controller
             'lowStock',
             'outOfStock',
             'expired',
-            'recentTransactions'
+            'recentTransactions',
+            'txUsers',
+            'txFilters'
         ));
     }
 
@@ -102,20 +124,23 @@ class InventoryController extends Controller
     public function stockOut(Request $request, InventoryService $inventoryService)
     {
         $validated = $request->validate([
-            'product_id' => 'required|exists:products,id',
-            'quantity'   => 'required|integer|min:1',
-            'remarks'    => 'nullable|string|max:255',
+            'product_id' => ['required', 'exists:products,id'],
+            'quantity'   => ['required', 'integer', 'min:1'],
+            'reason'     => ['required', 'string', 'in:Dispensed / Gym Use,Damaged / Spoiled,Expired Stock,Missing / Lost,Other'],
+            'remarks'    => ['required', 'string', 'max:200'],
         ]);
+
+        $formattedRemarks = \Illuminate\Support\Str::limit("[{$validated['reason']}] {$validated['remarks']}", 255, '');
 
         $inventoryService->recordStockOut(
             productId: (int) $validated['product_id'],
             quantity: (int) $validated['quantity'],
             userId: Auth::id(),
-            remarks: $validated['remarks'] ?? null
+            remarks: $formattedRemarks
         );
 
         return redirect()->route('inventory.index')
-            ->with('success', "Stock-out of {$validated['quantity']} unit(s) recorded successfully!");
+            ->with('success', "Stock-out ({$validated['reason']}) of {$validated['quantity']} unit(s) recorded successfully!");
     }
 
     /**

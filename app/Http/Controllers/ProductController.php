@@ -10,6 +10,7 @@ use App\Models\InventoryTransaction;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 
 class ProductController extends Controller
 {
@@ -92,36 +93,18 @@ class ProductController extends Controller
     public function update(Request $request, Product $product)
     {
         $validated = $request->validate([
-            'product_name'       => 'required|string|max:255',
-            'brand'              => 'nullable|string|max:255',
-            'category_id'        => 'required|exists:categories,id',
-            'supplier_id'        => 'nullable|exists:suppliers,id',
-            'purchase_price'     => 'required|numeric|min:0',
-            'stock_quantity'     => 'required|integer|min:0',
-            'low_stock_threshold'=> 'required|integer|min:0',
-            'expiration_date'    => 'nullable|date',
+            'product_name'        => 'required|string|max:255',
+            'brand'               => 'nullable|string|max:255',
+            'category_id'         => 'required|exists:categories,id',
+            'supplier_id'         => 'nullable|exists:suppliers,id',
+            'purchase_price'      => 'required|numeric|min:0',
+            'low_stock_threshold' => 'required|integer|min:0',
+            'expiration_date'     => 'nullable|date',
         ]);
 
-        DB::transaction(function () use ($product, $validated) {
-            /** @var Product $locked */
-            $locked = Product::where('id', $product->id)->lockForUpdate()->firstOrFail();
-            $oldStock = (int) $locked->stock_quantity;
-            $newStock = (int) $validated['stock_quantity'];
-
-            $locked->update($validated);
-
-            if ($newStock !== $oldStock) {
-                $diff = $newStock - $oldStock;
-                InventoryTransaction::create([
-                    'product_id'       => $locked->id,
-                    'user_id'          => Auth::id(),
-                    'supplier_id'      => $locked->supplier_id,
-                    'transaction_type' => $diff > 0 ? 'stock_in' : 'stock_out',
-                    'quantity'         => abs($diff),
-                    'remarks'          => "Stock updated via product edit form (adjusted from {$oldStock} to {$newStock})",
-                ]);
-            }
-        });
+        // Stock quantity is intentionally excluded from product editing to prevent silent overwrites.
+        // All stock changes must go through Inventory Stock-In, Stock-Out, or Stock Adjustment.
+        $product->update($validated);
 
         return redirect()->route('products.index')
             ->with('success', 'Product updated successfully!');
@@ -130,12 +113,15 @@ class ProductController extends Controller
     public function destroy(Product $product)
     {
         $name = $product->product_name;
+        $hasTransactions = $product->inventoryTransactions()->exists();
+        $hasDeliveries = Schema::hasTable('supplier_deliveries') && $product->supplierDeliveries()->exists();
+        $hasRequests = Schema::hasTable('replenishment_requests') && $product->replenishmentRequests()->exists();
 
-        if ($product->inventoryTransactions()->exists()) {
+        if ($hasTransactions || $hasDeliveries || $hasRequests) {
             $product->delete();
 
             return redirect()->route('products.index')
-                ->with('success', "Product \"{$name}\" has existing inventory transaction history and was archived instead of permanently deleted to preserve audit-trail integrity.");
+                ->with('success', "Product \"{$name}\" is referenced by existing inventory transaction, replenishment request, or supplier delivery history and was archived instead of permanently deleted to preserve audit-trail integrity.");
         }
 
         $product->forceDelete();

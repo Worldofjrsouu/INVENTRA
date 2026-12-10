@@ -1,4 +1,4 @@
-﻿@extends('layouts.app')
+@extends('layouts.app')
 
 @section('content')
 <div class="container" style="width: 100%; max-width: 100%; margin: 0; padding: 30px; box-sizing: border-box;">
@@ -6,8 +6,8 @@
     <!-- PAGE HEADER -->
     <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 15px; margin-bottom: 28px;">
         <div>
-            <h1 style="font-size: 30px; font-weight: 800; color: var(--text-dark); margin: 0 0 6px 0;">Staff Settings</h1>
-            <p style="color: var(--text-muted); font-size: 14px; margin: 0;">Configure your workstation position settings, staff profile, and appearance.</p>
+            <h1 style="font-size: 28px; font-weight: 800; color: var(--text-dark); margin: 0 0 6px 0;">Staff Settings</h1>
+            <p style="color: var(--text-muted); font-size: 14px; margin: 0;">Configure your staff profile, security, and appearance preferences.</p>
         </div>
 
         <a href="{{ route('staff.dashboard') }}" style="display: inline-flex; align-items: center; gap: 8px; background: #2563eb; color: white; padding: 10px 18px; border-radius: 8px; text-decoration: none; font-weight: 600; font-size: 13px;">
@@ -36,25 +36,25 @@
         </div>
     @endif
 
-    <!-- 1. STAFF POSITION & ROLE CARD -->
+    <!-- 1. STAFF ROLE & STATION CARD -->
     <div class="card" style="background: var(--white); border-radius: 14px; padding: 26px; box-shadow: 0 2px 10px rgba(0, 0, 0, 0.04); border: 1px solid var(--border); margin-bottom: 25px;">
         <div style="display: flex; align-items: center; gap: 14px; margin-bottom: 18px; padding-bottom: 16px; border-bottom: 1px solid var(--border);">
             <div style="width: 44px; height: 44px; border-radius: 12px; background: rgba(37, 99, 235, 0.12); color: #2563eb; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
                 <i data-lucide="id-card" style="width: 24px; height: 24px;"></i>
             </div>
             <div>
-                <h2 style="font-size: 22px; font-weight: 700; color: var(--text-dark); margin: 0 0 3px 0;">Staff Position & Station Info</h2>
-                <span style="font-size: 12px; color: var(--text-muted);">Current operational role, department, and workspace permissions</span>
+                <h2 style="font-size: 22px; font-weight: 700; color: var(--text-dark); margin: 0 0 3px 0;">Staff Role &amp; Station Info</h2>
+                <span style="font-size: 12px; color: var(--text-muted);">Current operational role and workspace permissions</span>
             </div>
         </div>
 
         <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 16px;">
             <div style="padding: 16px; background: rgba(37, 99, 235, 0.04); border-radius: 10px; border: 1px solid var(--border);">
                 <div style="display: flex; align-items: center; gap: 8px; color: var(--text-muted); font-size: 12px; font-weight: 600;">
-                    <i data-lucide="user-check" style="width: 15px; height: 15px;"></i> Position Title
+                    <i data-lucide="user-check" style="width: 15px; height: 15px;"></i> Account Role
                 </div>
                 <div style="font-size: 14px; font-weight: 700; color: var(--text-dark); margin-top: 6px;">
-                    {{ $user->position ?: 'Staff Member' }}
+                    {{ $user->roleLabel() }}
                 </div>
                 <span style="display: inline-block; margin-top: 6px; padding: 3px 8px; border-radius: 6px; font-size: 13px; font-weight: 700; background: #dbeafe; color: #1e40af;">
                     STAFF ROLE
@@ -63,7 +63,7 @@
 
             <div style="padding: 16px; background: rgba(37, 99, 235, 0.04); border-radius: 10px; border: 1px solid var(--border);">
                 <div style="display: flex; align-items: center; gap: 8px; color: var(--text-muted); font-size: 12px; font-weight: 600;">
-                    <i data-lucide="shield" style="width: 15px; height: 15px;"></i> Position Clearance
+                    <i data-lucide="shield" style="width: 15px; height: 15px;"></i> Role Clearance
                 </div>
                 <div style="font-size: 13px; font-weight: 600; color: var(--text-dark); margin-top: 6px;">
                     Products, Inventory, Suppliers
@@ -162,12 +162,6 @@
                 <div>
                     <label for="email" style="display: block; font-size: 15px; font-weight: 700; color: var(--text-dark); margin-bottom: 8px;">Staff Email Address</label>
                     <input type="email" id="email" name="email" value="{{ old('email', $user->email) }}" required style="width: 100%; padding: 12px 14px; border: 1px solid var(--border); border-radius: 8px; font-size: 16px; box-sizing: border-box; background: var(--input-bg); color: var(--text-dark);">
-                </div>
-
-                <div>
-                    <label for="position" style="display: block; font-size: 15px; font-weight: 700; color: var(--text-dark); margin-bottom: 8px;">Position / Job Title</label>
-                    <input type="text" id="position" name="position" value="{{ old('position', $user->position) }}" placeholder="e.g. Inventory Clerk, Stockroom Manager" style="width: 100%; padding: 12px 14px; border: 1px solid var(--border); border-radius: 8px; font-size: 16px; box-sizing: border-box; background: var(--input-bg); color: var(--text-dark);">
-                    <span style="font-size: 11px; color: var(--text-muted); display: block; margin-top: 5px;">This will appear in your profile and dashboard header</span>
                 </div>
             </div>
 

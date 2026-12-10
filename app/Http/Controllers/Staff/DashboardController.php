@@ -7,12 +7,14 @@ use App\Models\InventoryTransaction;
 use App\Models\Product;
 use App\Models\Supplier;
 use App\Services\InventoryService;
+use App\Services\DashboardQueueService;
 use Illuminate\Support\Facades\Schema;
 
 class DashboardController extends Controller
 {
-    public function index(InventoryService $inventoryService)
+    public function index(InventoryService $inventoryService, DashboardQueueService $queueService)
     {
+        $actionQueue = $queueService->forStaff((int) auth()->id());
         $metrics = $inventoryService->getMetrics();
 
         $totalProducts      = $metrics['totalProducts'];
@@ -49,7 +51,8 @@ class DashboardController extends Controller
             'lowStockList',
             'products',
             'suppliers',
-            'recentTransactions'
+            'recentTransactions',
+            'actionQueue'
         ));
     }
 }

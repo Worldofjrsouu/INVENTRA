@@ -27,6 +27,10 @@ class ReportsModuleTest extends TestCase
             Schema::create('users', function (Blueprint $table) {
                 $table->id();
                 $table->string('name');
+                $table->string('first_name')->nullable();
+                $table->string('middle_name')->nullable();
+                $table->string('last_name')->nullable();
+                $table->string('name_suffix')->nullable();
                 $table->string('email')->unique();
                 $table->timestamp('email_verified_at')->nullable();
                 $table->string('password');
@@ -94,8 +98,8 @@ class ReportsModuleTest extends TestCase
             [
                 'name'     => 'Reports Admin',
                 'password' => bcrypt('password123'),
-                'role'     => 'admin',
-                'status'   => 'active',
+                'role' => 'admin',
+                'status' => 'active',
             ]
         );
 
@@ -104,8 +108,8 @@ class ReportsModuleTest extends TestCase
             [
                 'name'     => 'Reports Staff',
                 'password' => bcrypt('password123'),
-                'role'     => 'staff',
-                'status'   => 'active',
+                'role' => 'staff',
+                'status' => 'active',
             ]
         );
 
@@ -239,6 +243,43 @@ class ReportsModuleTest extends TestCase
         $this->assertStringContainsString('"Whey, ""Gold"" Edition"', $content);
         $this->assertStringContainsString('Brand & Co.', $content);
         $this->assertStringNotContainsString('Creatine Unfiltered', $content);
+    }
+
+    public function test_reports_csv_export_headers_and_data_rows_have_exact_column_alignment(): void
+    {
+        $expiry = now()->addMonths(3)->toDateString();
+
+        Product::create([
+            'product_name'        => 'Aligned Whey Protein',
+            'brand'               => 'Optimum',
+            'category_id'         => $this->protein->id,
+            'supplier_id'         => $this->supplier->id,
+            'purchase_price'      => 1500.50,
+            'stock_quantity'      => 20,
+            'low_stock_threshold' => 5,
+            'expiration_date'     => $expiry,
+        ]);
+
+        $response = $this->actingAs($this->admin)->get(route('reports.export'));
+        $response->assertOk();
+
+        $raw = ltrim($response->streamedContent(), "\xEF\xBB\xBF");
+        $lines = array_values(array_filter(preg_split("/\r\n|\n|\r/", trim($raw))));
+
+        $this->assertGreaterThanOrEqual(2, count($lines));
+
+        $headers = str_getcsv($lines[0]);
+        $this->assertCount(10, $headers);
+        $this->assertNotContains('Selling Price', $headers);
+        $this->assertSame('Expiration Date', $headers[8]);
+        $this->assertSame('Stock Status', $headers[9]);
+
+        for ($i = 1; $i < count($lines); $i++) {
+            $row = str_getcsv($lines[$i]);
+            $this->assertCount(count($headers), $row);
+            $this->assertStringStartsWith($expiry, $row[8]);
+            $this->assertSame('In Stock', $row[9]);
+        }
     }
 
     public function test_reports_stock_movements_summary_supports_presets_and_validates_custom_dates(): void

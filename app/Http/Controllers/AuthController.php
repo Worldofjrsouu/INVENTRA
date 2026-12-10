@@ -18,7 +18,9 @@ class AuthController extends Controller
     // LOGIN
     public function showLogin()
     {
-        return view('auth.login');
+        $hasAdmin = Schema::hasTable('users') && User::where('role', 'admin')->exists();
+
+        return view('auth.login', compact('hasAdmin'));
     }
 
     public function login(Request $request)
@@ -47,6 +49,10 @@ class AuthController extends Controller
                 return redirect('/staff/dashboard');
             }
 
+            if ($user->role === 'procurement') {
+                return redirect('/procurement/dashboard');
+            }
+
             Auth::logout();
 
             return redirect('/login')
@@ -70,109 +76,134 @@ class AuthController extends Controller
     {
         $accountType = $request->input('account_type', 'staff');
 
+        // Public self-registration for Staff and Procurement Officer accounts is disabled.
+        // All employee accounts must be created by an authenticated Admin via User Account Management.
+        if ($accountType !== 'admin') {
+            throw ValidationException::withMessages([
+                'account_type' => 'Public self-registration is disabled. All employee accounts must be created by an Administrator through User Account Management.',
+            ]);
+        }
+
         $validated = $request->validate([
-            'account_type'             => 'nullable|in:staff,admin',
-            'name'                     => 'required|string|max:255',
+            'account_type'             => 'required|in:admin',
+            'name'                     => 'nullable|string|max:255',
+            'first_name'               => 'required_without:name|string|max:100',
+            'middle_name'              => 'nullable|string|max:100',
+            'last_name'                => 'required_without:name|string|max:100',
+            'name_suffix'              => 'nullable|string|in:Jr.,Sr.,II,III,IV',
             'email'                    => 'required|email|unique:users,email',
             'password'                 => 'required|min:8|confirmed',
             'admin_authorization_code' => 'nullable|string|max:64',
         ]);
 
-        if ($accountType === 'admin') {
-            $isFirstAdmin = false;
+        $firstName = trim((string) ($validated['first_name'] ?? ''));
+        $middleName = trim((string) ($validated['middle_name'] ?? ''));
+        $lastName = trim((string) ($validated['last_name'] ?? ''));
+        $nameSuffix = trim((string) ($validated['name_suffix'] ?? ''));
 
-            DB::transaction(function () use ($validated, &$isFirstAdmin) {
-                $adminExists = User::where('role', 'admin')->lockForUpdate()->exists();
+        $computedName = trim(implode(' ', array_filter([
+            $firstName,
+            $middleName,
+            $lastName,
+            $nameSuffix,
+        ], fn ($part) => $part !== '')));
 
-                if (! $adminExists) {
-                    $isFirstAdmin = true;
+        $validated['name'] = $computedName !== '' ? $computedName : trim((string) ($validated['name'] ?? ''));
+        $validated['first_name'] = $firstName !== '' ? $firstName : null;
+        $validated['middle_name'] = $middleName !== '' ? $middleName : null;
+        $validated['last_name'] = $lastName !== '' ? $lastName : null;
+        $validated['name_suffix'] = $nameSuffix !== '' ? $nameSuffix : null;
 
-                    User::create([
-                        'name'     => $validated['name'],
-                        'email'    => $validated['email'],
-                        'password' => Hash::make($validated['password']),
-                        'role'     => 'admin',
-                        'status'   => 'active',
-                    ]);
+        $isFirstAdmin = false;
 
-                    return;
-                }
+        DB::transaction(function () use ($validated, &$isFirstAdmin) {
+            $adminExists = User::where('role', 'admin')->lockForUpdate()->exists();
 
-                $rawCode = trim((string) ($validated['admin_authorization_code'] ?? ''));
-                if ($rawCode === '') {
-                    throw ValidationException::withMessages([
-                        'admin_authorization_code' => 'An Admin authorization code is required because an Administrator account already exists.',
-                    ]);
-                }
+            if (! $adminExists) {
+                $isFirstAdmin = true;
 
-                if (! Schema::hasTable('admin_authorization_codes')) {
-                    throw ValidationException::withMessages([
-                        'admin_authorization_code' => 'Admin authorization is not configured yet. Please contact an administrator.',
-                    ]);
-                }
-
-                $codeHash = AdminAuthorizationCode::hashCode($rawCode);
-
-                /** @var AdminAuthorizationCode|null $authCode */
-                $authCode = AdminAuthorizationCode::where('code_hash', $codeHash)
-                    ->lockForUpdate()
-                    ->first();
-
-                if (! $authCode) {
-                    throw ValidationException::withMessages([
-                        'admin_authorization_code' => 'Invalid Admin authorization code.',
-                    ]);
-                }
-
-                if ($authCode->used_at !== null) {
-                    throw ValidationException::withMessages([
-                        'admin_authorization_code' => 'This Admin authorization code has already been used.',
-                    ]);
-                }
-
-                if ($authCode->revoked_at !== null) {
-                    throw ValidationException::withMessages([
-                        'admin_authorization_code' => 'This Admin authorization code has been revoked.',
-                    ]);
-                }
-
-                if ($authCode->expires_at === null || $authCode->expires_at->isPast()) {
-                    throw ValidationException::withMessages([
-                        'admin_authorization_code' => 'This Admin authorization code has expired. Please request a new code from an Administrator.',
-                    ]);
-                }
-
-                $admin = User::create([
-                    'name'     => $validated['name'],
-                    'email'    => $validated['email'],
-                    'password' => Hash::make($validated['password']),
-                    'role'     => 'admin',
-                    'status'   => 'active',
+                User::create([
+                    'name'        => $validated['name'],
+                    'first_name'  => $validated['first_name'],
+                    'middle_name' => $validated['middle_name'],
+                    'last_name'   => $validated['last_name'],
+                    'name_suffix' => $validated['name_suffix'],
+                    'email'       => $validated['email'],
+                    'password'    => Hash::make($validated['password']),
+                    'role'        => 'admin',
+                    'status'      => 'active',
                 ]);
 
-                $authCode->update([
-                    'used_at' => now(),
-                    'used_by' => $admin->id,
+                return;
+            }
+
+            $rawCode = trim((string) ($validated['admin_authorization_code'] ?? ''));
+            if ($rawCode === '') {
+                throw ValidationException::withMessages([
+                    'admin_authorization_code' => 'Public registration is disabled. Additional Administrator accounts must be created by an authenticated Admin in User Account Management.',
                 ]);
-            });
+            }
 
-            $message = $isFirstAdmin
-                ? 'Initial Administrator account created successfully. You may now sign in.'
-                : 'Administrator account registered successfully. You may now sign in.';
+            if (! Schema::hasTable('admin_authorization_codes')) {
+                throw ValidationException::withMessages([
+                    'admin_authorization_code' => 'Admin authorization is not configured yet. Please contact an administrator.',
+                ]);
+            }
 
-            return redirect('/login')->with('success', $message);
-        }
+            $codeHash = AdminAuthorizationCode::hashCode($rawCode);
 
-        User::create([
-            'name'     => $validated['name'],
-            'email'    => $validated['email'],
-            'password' => Hash::make($validated['password']),
-            'role'     => 'staff',
-            'status'   => 'inactive', // Default inactive: pending administrator review/activation
-        ]);
+            /** @var AdminAuthorizationCode|null $authCode */
+            $authCode = AdminAuthorizationCode::where('code_hash', $codeHash)
+                ->lockForUpdate()
+                ->first();
 
-        return redirect('/login')
-            ->with('success', 'Staff account registered successfully. Your account is pending administrator activation before you can sign in.');
+            if (! $authCode) {
+                throw ValidationException::withMessages([
+                    'admin_authorization_code' => 'Invalid Admin authorization code.',
+                ]);
+            }
+
+            if ($authCode->used_at !== null) {
+                throw ValidationException::withMessages([
+                    'admin_authorization_code' => 'This Admin authorization code has already been used.',
+                ]);
+            }
+
+            if ($authCode->revoked_at !== null) {
+                throw ValidationException::withMessages([
+                    'admin_authorization_code' => 'This Admin authorization code has been revoked.',
+                ]);
+            }
+
+            if ($authCode->expires_at === null || $authCode->expires_at->isPast()) {
+                throw ValidationException::withMessages([
+                    'admin_authorization_code' => 'This Admin authorization code has expired. Please request a new code from an Administrator.',
+                ]);
+            }
+
+            $admin = User::create([
+                'name'        => $validated['name'],
+                'first_name'  => $validated['first_name'],
+                'middle_name' => $validated['middle_name'],
+                'last_name'   => $validated['last_name'],
+                'name_suffix' => $validated['name_suffix'],
+                'email'       => $validated['email'],
+                'password'    => Hash::make($validated['password']),
+                'role'        => 'admin',
+                'status'      => 'active',
+            ]);
+
+            $authCode->update([
+                'used_at' => now(),
+                'used_by' => $admin->id,
+            ]);
+        });
+
+        $message = $isFirstAdmin
+            ? 'Initial Administrator account created successfully. You may now sign in.'
+            : 'Administrator account registered successfully. You may now sign in.';
+
+        return redirect('/login')->with('success', $message);
     }
 
     // FORGOT PASSWORD
