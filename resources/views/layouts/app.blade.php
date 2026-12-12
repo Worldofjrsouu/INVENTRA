@@ -4,10 +4,11 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>@yield('title', 'Dashboard') | INVENTRA</title>
+    <link rel="icon" type="image/png" href="{{ asset('images/inventra-logo.png') }}">
 
     <script>
         (function() {
-            const savedTheme = localStorage.getItem('gym_theme') || 'light';
+            const savedTheme = localStorage.getItem('gym_theme') || 'dark';
             if (savedTheme === 'dark') {
                 document.documentElement.classList.add('dark');
                 document.documentElement.setAttribute('data-theme', 'dark');
@@ -934,219 +935,13 @@
             }
         }
     </style>
-    <link rel="stylesheet" href="{{ asset('css/inventra-theme.css') }}">
+    <link rel="stylesheet" href="{{ asset('css/inventra-theme.css') }}?v=20261213-8">
 </head>
 <body>
 
-    <aside class="app-sidebar {{ auth()->check() && auth()->user()->role !== 'admin' ? 'staff-sidebar' : '' }}">
-        <div class="app-brand">
-            <x-inventra-logo size="sm" :showTagline="true" />
-        </div>
-
-        @if(auth()->check())
-            <div class="inv-sidebar-profile">
-                <div class="inv-sidebar-avatar">
-                    {{ strtoupper(substr(auth()->user()->name, 0, 1)) }}
-                </div>
-                <span class="inv-sidebar-welcome">Welcome Back,</span>
-                <span class="inv-sidebar-username">{{ auth()->user()->name }}</span>
-                <span class="inv-sidebar-role">{{ auth()->user()->roleLabel() }}</span>
-            </div>
-        @endif
-
-        @if(auth()->check() && auth()->user()->role === 'admin')
-            <div class="app-nav-label">Admin Menu</div>
-            <nav class="app-nav">
-                <a href="{{ route('dashboard') }}" class="app-nav-link {{ request()->routeIs('dashboard') || request()->routeIs('admin.dashboard') ? 'active' : '' }}">
-                    <i data-lucide="layout-dashboard" class="app-nav-icon"></i> <span>Dashboard</span>
-                </a>
-                <a href="{{ route('products.index') }}" class="app-nav-link {{ request()->routeIs('products.*') ? 'active' : '' }}">
-                    <i data-lucide="package" class="app-nav-icon"></i> <span>Products</span>
-                </a>
-                <a href="{{ route('categories.index') }}" class="app-nav-link {{ request()->routeIs('categories.*') ? 'active' : '' }}">
-                    <i data-lucide="tags" class="app-nav-icon"></i> <span>Categories</span>
-                </a>
-                <a href="{{ route('suppliers.index') }}" class="app-nav-link {{ request()->routeIs('suppliers.*') ? 'active' : '' }}">
-                    <i data-lucide="truck" class="app-nav-icon"></i> <span>Suppliers</span>
-                </a>
-                <a href="{{ route('inventory.index') }}" class="app-nav-link {{ request()->routeIs('inventory.index') ? 'active' : '' }}">
-                    <i data-lucide="boxes" class="app-nav-icon"></i> <span>Inventory</span>
-                </a>
-                <a href="{{ route('admin.deliveries.index') }}" class="app-nav-link {{ request()->routeIs('admin.deliveries.*') ? 'active' : '' }}">
-                    <i data-lucide="package-check" class="app-nav-icon"></i> <span>Deliveries</span>
-                </a>
-                <a href="{{ route('admin.replenishment-requests.index') }}" class="app-nav-link {{ request()->routeIs('admin.replenishment-requests.*') ? 'active' : '' }}">
-                    <i data-lucide="clipboard-check" class="app-nav-icon"></i> <span>Replenishment</span>
-                </a>
-                <a href="{{ route('reports.index') }}" class="app-nav-link {{ request()->routeIs('reports.index') ? 'active' : '' }}">
-                    <i data-lucide="bar-chart-3" class="app-nav-icon"></i> <span>Reports</span>
-                </a>
-                <a href="{{ route('admin.staff.index') }}" class="app-nav-link {{ request()->routeIs('admin.staff.*') ? 'active' : '' }}">
-                    <i data-lucide="users" class="app-nav-icon"></i> <span>User Accounts</span>
-                </a>
-                <a href="{{ route('settings.index') }}" class="app-nav-link {{ request()->routeIs('settings.*') ? 'active' : '' }}">
-                    <i data-lucide="settings" class="app-nav-icon"></i> <span>Settings</span>
-                </a>
-            </nav>
-        @elseif(auth()->check() && auth()->user()->role === 'procurement')
-            <div class="app-nav-label">Procurement Menu</div>
-            <nav class="app-nav">
-                <a href="{{ route('procurement.dashboard') }}" class="app-nav-link {{ request()->routeIs('procurement.dashboard') ? 'active' : '' }}">
-                    <i data-lucide="layout-dashboard" class="app-nav-icon"></i> <span>Dashboard</span>
-                </a>
-                <a href="{{ route('procurement.products.index') }}" class="app-nav-link {{ request()->routeIs('procurement.products.*') ? 'active' : '' }}">
-                    <i data-lucide="package" class="app-nav-icon"></i> <span>Products</span>
-                </a>
-                <a href="{{ route('procurement.suppliers.index') }}" class="app-nav-link {{ request()->routeIs('procurement.suppliers.*') ? 'active' : '' }}">
-                    <i data-lucide="truck" class="app-nav-icon"></i> <span>Suppliers</span>
-                </a>
-                <a href="{{ route('procurement.replenishment-requests.index') }}" class="app-nav-link {{ request()->routeIs('procurement.replenishment-requests.*') ? 'active' : '' }}">
-                    <i data-lucide="clipboard-check" class="app-nav-icon"></i> <span>Approved Requests</span>
-                </a>
-                <a href="{{ route('procurement.deliveries.index') }}" class="app-nav-link {{ request()->routeIs('procurement.deliveries.*') ? 'active' : '' }}">
-                    <i data-lucide="package-check" class="app-nav-icon"></i> <span>Deliveries</span>
-                </a>
-                <a href="{{ route('procurement.reports.index') }}" class="app-nav-link {{ request()->routeIs('procurement.reports.*') ? 'active' : '' }}">
-                    <i data-lucide="bar-chart-3" class="app-nav-icon"></i> <span>Reports</span>
-                </a>
-                <a href="{{ route('procurement.account.index') }}" class="app-nav-link {{ request()->routeIs('procurement.account.*') || request()->routeIs('procurement.settings.*') ? 'active' : '' }}">
-                    <i data-lucide="user-cog" class="app-nav-icon"></i> <span>Own Account</span>
-                </a>
-            </nav>
-        @else
-            <div class="app-nav-label">Staff Workspace</div>
-            <nav class="app-nav">
-                <a href="{{ route('staff.dashboard') }}" class="app-nav-link {{ request()->routeIs('staff.dashboard') ? 'active' : '' }}">
-                    <i data-lucide="layout-dashboard" class="app-nav-icon"></i> <span>Dashboard</span>
-                </a>
-                <a href="{{ route('staff.products.index') }}" class="app-nav-link {{ request()->routeIs('staff.products.*') ? 'active' : '' }}">
-                    <i data-lucide="package" class="app-nav-icon"></i> <span>Products</span>
-                </a>
-                <a href="{{ route('staff.inventory.index') }}" class="app-nav-link {{ request()->routeIs('staff.inventory.*') ? 'active' : '' }}">
-                    <i data-lucide="boxes" class="app-nav-icon"></i> <span>Inventory</span>
-                </a>
-                <a href="{{ route('staff.deliveries.index') }}" class="app-nav-link {{ request()->routeIs('staff.deliveries.*') ? 'active' : '' }}">
-                    <i data-lucide="package-check" class="app-nav-icon"></i> <span>Deliveries</span>
-                </a>
-                <a href="{{ route('staff.replenishment-requests.index') }}" class="app-nav-link {{ request()->routeIs('staff.replenishment-requests.*') ? 'active' : '' }}">
-                    <i data-lucide="clipboard-list" class="app-nav-icon"></i> <span>Replenishment</span>
-                </a>
-                <a href="{{ route('staff.suppliers.index') }}" class="app-nav-link {{ request()->routeIs('staff.suppliers.*') ? 'active' : '' }}">
-                    <i data-lucide="truck" class="app-nav-icon"></i> <span>Suppliers</span>
-                </a>
-                <a href="{{ route('staff.settings.index') }}" class="app-nav-link {{ request()->routeIs('staff.settings.*') || request()->routeIs('staff.account.*') ? 'active' : '' }}">
-                    <i data-lucide="settings" class="app-nav-icon"></i> <span>Settings</span>
-                </a>
-            </nav>
-        @endif
-
-        @if(auth()->check())
-            <form action="{{ route('logout') }}" method="POST" class="inv-sidebar-logout-form">
-                @csrf
-                <button type="submit" class="inv-sidebar-logout-btn">
-                    <i data-lucide="log-out" style="width: 17px; height: 17px;"></i>
-                    <span>Log Out</span>
-                </button>
-            </form>
-        @endif
-
-        <div class="app-sidebar-footer" style="margin-top: 12px; border-top: none; padding-top: 8px;">
-            INVENTRA<br>
-            Management System
-        </div>
-    </aside>
+    @include('partials.top_nav')
 
     <div class="app-main">
-        <header class="app-topbar">
-            <div>
-                <span class="app-topbar-title">
-                    @if(auth()->check() && auth()->user()->role === 'admin')
-                        Administrator Workspace
-                    @elseif(auth()->check() && auth()->user()->role === 'procurement')
-                        Procurement Officer Workspace
-                    @else
-                        Staff Workspace
-                    @endif
-                </span>
-            </div>
-
-            <div class="app-user-info">
-                <!-- NOTIFICATIONS BELL & DROPDOWN -->
-                <div class="notification-wrapper" style="position: relative;">
-                    <button type="button" class="notification-bell-btn" onclick="toggleNotificationDropdown()" id="notifBellBtn" title="View Notifications">
-                        <i data-lucide="bell" style="width: 18px; height: 18px;"></i>
-                        @if(isset($globalAlerts) && $globalAlerts['total'] > 0)
-                            <span class="notification-counter-badge">{{ $globalAlerts['total'] }}</span>
-                        @endif
-                    </button>
-
-                    <div class="notification-dropdown-menu" id="notifDropdownMenu">
-                        <div class="notif-dropdown-header">
-                            <div>
-                                <h4 style="margin: 0; font-size: 13px; font-weight: 700; color: var(--text-dark);">Inventory Notifications</h4>
-                                <span style="font-size: 11px; color: var(--text-muted);">{{ isset($globalAlerts) ? $globalAlerts['total'] : 0 }} Active Alerts</span>
-                            </div>
-                            @if(auth()->check() && auth()->user()->role === 'admin')
-                                <a href="{{ route('inventory.index') }}" style="font-size: 11px; color: #2563eb; font-weight: 600; text-decoration: none;">View All</a>
-                            @elseif(auth()->check() && auth()->user()->role === 'procurement')
-                                <a href="{{ route('procurement.reports.index') }}" style="font-size: 11px; color: #2563eb; font-weight: 600; text-decoration: none;">View All</a>
-                            @else
-                                <a href="{{ route('staff.inventory.index') }}" style="font-size: 11px; color: #2563eb; font-weight: 600; text-decoration: none;">View All</a>
-                            @endif
-                        </div>
-
-                        <div class="notif-dropdown-body">
-                            @if(isset($globalAlerts) && count($globalAlerts['items']) > 0)
-                                @foreach($globalAlerts['items'] as $item)
-                                    <a href="{{ $item['link'] }}" class="notif-dropdown-item {{ $item['level'] }}">
-                                        <div class="notif-item-icon">
-                                            @if($item['level'] === 'danger')
-                                                <i data-lucide="alert-circle" style="width: 16px; height: 16px;"></i>
-                                            @else
-                                                <i data-lucide="alert-triangle" style="width: 16px; height: 16px;"></i>
-                                            @endif
-                                        </div>
-                                        <div style="flex: 1;">
-                                            <div class="notif-item-title">{{ $item['title'] }}</div>
-                                            <div class="notif-item-text">{{ $item['text'] }}</div>
-                                        </div>
-                                    </a>
-                                @endforeach
-                            @else
-                                <div style="padding: 24px 16px; text-align: center; color: var(--text-muted); font-size: 13px;">
-                                    <i data-lucide="check-circle" style="width: 28px; height: 28px; color: #16a34a; margin: 0 auto 8px; display: block;"></i>
-                                    All supplements are at optimal stock levels.
-                                </div>
-                            @endif
-                        </div>
-                    </div>
-                </div>
-
-                <!-- THEME TOGGLE BUTTON -->
-                <button type="button" class="theme-toggle-btn" onclick="toggleAppTheme()" id="topbarThemeBtn" title="Switch between White and Dark Mode">
-                    <i data-lucide="moon" id="topbarThemeIcon" style="width: 16px; height: 16px;"></i>
-                    <span id="topbarThemeText">Dark Mode</span>
-                </button>
-
-                @if(auth()->check())
-                    <div class="app-user-avatar">
-                        {{ strtoupper(substr(auth()->user()->name, 0, 1)) }}
-                    </div>
-                    <div>
-                        <p class="app-user-name">{{ auth()->user()->name }}</p>
-                        <span class="app-user-role">{{ auth()->user()->roleLabel() }}</span>
-                    </div>
-
-                    <form action="{{ route('logout') }}" method="POST">
-                        @csrf
-                        <button type="submit" class="app-logout-btn">
-                            Logout
-                        </button>
-                    </form>
-                @endif
-            </div>
-        </header>
-
         <!-- TOP NOTIFICATIONS BAR -->
         @if(isset($globalAlerts) && $globalAlerts['total'] > 0)
             <div id="systemNotificationBar" class="notification-bar-banner">
@@ -1218,7 +1013,7 @@
         }
 
         function toggleAppTheme() {
-            const current = localStorage.getItem('gym_theme') || 'light';
+            const current = localStorage.getItem('gym_theme') || 'dark';
             applyAppTheme(current === 'dark' ? 'light' : 'dark');
         }
 
@@ -1254,12 +1049,13 @@
                 const bar = document.getElementById('systemNotificationBar');
                 if (bar) bar.style.display = 'none';
             }
-            const current = localStorage.getItem('gym_theme') || 'light';
+            const current = localStorage.getItem('gym_theme') || 'dark';
             applyAppTheme(current);
             if (window.lucide) {
                 lucide.createIcons();
             }
         });
     </script>
+    @include('partials.product_select_enhancer')
 </body>
 </html>

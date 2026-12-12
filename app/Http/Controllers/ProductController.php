@@ -56,6 +56,17 @@ class ProductController extends Controller
             'expiration_date'    => 'nullable|date',
         ]);
 
+        $validated['product_name'] = trim($validated['product_name']);
+        $validated['brand'] = isset($validated['brand']) && trim($validated['brand']) !== '' ? trim($validated['brand']) : null;
+
+        if ($duplicate = $this->findDuplicateProduct($validated)) {
+            $message = $duplicate->trashed()
+                ? "An archived product matching \"{$duplicate->product_name}\" already exists for this brand, category, and supplier. Restore the archived product or adjust its attributes instead of creating a duplicate."
+                : "A product matching \"{$duplicate->product_name}\" already exists for this brand, category, and supplier (Current stock: {$duplicate->stock_quantity} units). Use Inventory Stock-In to add stock, or specify a different brand/supplier for a distinct variation.";
+
+            return back()->withInput()->withErrors(['product_name' => $message]);
+        }
+
         $product = DB::transaction(function () use ($validated) {
             $created = Product::create($validated);
 
@@ -102,6 +113,17 @@ class ProductController extends Controller
             'expiration_date'     => 'nullable|date',
         ]);
 
+        $validated['product_name'] = trim($validated['product_name']);
+        $validated['brand'] = isset($validated['brand']) && trim($validated['brand']) !== '' ? trim($validated['brand']) : null;
+
+        if ($duplicate = $this->findDuplicateProduct($validated, $product->id)) {
+            $message = $duplicate->trashed()
+                ? "Another archived product matching \"{$duplicate->product_name}\" already exists for this brand, category, and supplier."
+                : "Another active product matching \"{$duplicate->product_name}\" already exists for this brand, category, and supplier.";
+
+            return back()->withInput()->withErrors(['product_name' => $message]);
+        }
+
         // Stock quantity is intentionally excluded from product editing to prevent silent overwrites.
         // All stock changes must go through Inventory Stock-In, Stock-Out, or Stock Adjustment.
         $product->update($validated);
@@ -128,5 +150,25 @@ class ProductController extends Controller
 
         return redirect()->route('products.index')
             ->with('success', "Product \"{$name}\" permanently deleted.");
+    }
+
+    private function findDuplicateProduct(array $validated, ?int $ignoreId = null): ?Product
+    {
+        $normalizedName = mb_strtolower(trim((string) ($validated['product_name'] ?? '')));
+        $normalizedBrand = mb_strtolower(trim((string) ($validated['brand'] ?? '')));
+        $categoryId = $validated['category_id'] ?? null;
+        $supplierId = $validated['supplier_id'] ?? null;
+
+        return Product::withTrashed()
+            ->when($ignoreId !== null, fn ($q) => $q->where('id', '!=', $ignoreId))
+            ->whereRaw('LOWER(TRIM(product_name)) = ?', [$normalizedName])
+            ->whereRaw("LOWER(TRIM(COALESCE(brand, ''))) = ?", [$normalizedBrand])
+            ->where('category_id', $categoryId)
+            ->when(
+                $supplierId === null || $supplierId === '',
+                fn ($q) => $q->whereNull('supplier_id'),
+                fn ($q) => $q->where('supplier_id', $supplierId)
+            )
+            ->first();
     }
 }

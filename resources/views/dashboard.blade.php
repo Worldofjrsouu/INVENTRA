@@ -4,10 +4,11 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Admin Dashboard | INVENTRA</title>
+    <link rel="icon" type="image/png" href="{{ asset('images/inventra-logo.png') }}">
 
     <script>
         (function() {
-            const savedTheme = localStorage.getItem('gym_theme') || 'light';
+            const savedTheme = localStorage.getItem('gym_theme') || 'dark';
             if (savedTheme === 'dark') {
                 document.documentElement.classList.add('dark');
                 document.documentElement.setAttribute('data-theme', 'dark');
@@ -1068,133 +1069,14 @@
         input, select { font-size: 15px; }
         button, .btn { font-size: 14px; font-weight: 600; }
     </style>
-    <link rel="stylesheet" href="{{ asset('css/inventra-theme.css') }}">
+    <link rel="stylesheet" href="{{ asset('css/inventra-theme.css') }}?v=20261213-7">
 </head>
 
 <body>
 
-    <aside class="sidebar">
-
-        <div class="brand">
-            <x-inventra-logo size="sm" :showTagline="true" />
-        </div>
-
-        <div class="inv-sidebar-profile">
-            <div class="inv-sidebar-avatar">
-                {{ strtoupper(substr(Auth::user()->name, 0, 1)) }}
-            </div>
-            <span class="inv-sidebar-welcome">Welcome Back,</span>
-            <span class="inv-sidebar-username">{{ Auth::user()->name }}</span>
-            <span class="inv-sidebar-role">Administrator</span>
-        </div>
-
-        <div class="nav-label">MAIN MENU</div>
-
-        <nav>
-            <a href="{{ route('dashboard') }}" class="active">
-                <span class="nav-icon"><i data-lucide="layout-dashboard" style="width: 18px; height: 18px;"></i></span>
-                Dashboard
-            </a>
-
-            <a href="{{ route('products.index') }}">
-                <span class="nav-icon"><i data-lucide="package" style="width: 18px; height: 18px;"></i></span>
-                Products
-            </a>
-
-            <a href="{{ route('categories.index') }}">
-                <span class="nav-icon"><i data-lucide="tags" style="width: 18px; height: 18px;"></i></span>
-                Categories
-            </a>
-
-            <a href="{{ route('suppliers.index') }}">
-                <span class="nav-icon"><i data-lucide="truck" style="width: 18px; height: 18px;"></i></span>
-                Suppliers
-            </a>
-
-            <a href="{{ route('inventory.index') }}">
-                <span class="nav-icon"><i data-lucide="boxes" style="width: 18px; height: 18px;"></i></span>
-                Inventory
-            </a>
-
-            <a href="{{ route('admin.deliveries.index') }}">
-                <span class="nav-icon"><i data-lucide="package-check" style="width: 18px; height: 18px;"></i></span>
-                Deliveries
-            </a>
-
-            <a href="{{ route('admin.replenishment-requests.index') }}">
-                <span class="nav-icon"><i data-lucide="clipboard-check" style="width: 18px; height: 18px;"></i></span>
-                Replenishment
-            </a>
-
-            <a href="{{ route('reports.index') }}">
-                <span class="nav-icon"><i data-lucide="bar-chart-3" style="width: 18px; height: 18px;"></i></span>
-                Reports
-            </a>
-
-            <a href="{{ route('admin.staff.index') }}">
-                <span class="nav-icon"><i data-lucide="users" style="width: 18px; height: 18px;"></i></span>
-                User Accounts
-            </a>
-
-            <a href="{{ route('settings.index') }}">
-                <span class="nav-icon"><i data-lucide="settings" style="width: 18px; height: 18px;"></i></span>
-                Settings
-            </a>
-        </nav>
-
-        <form action="{{ route('logout') }}" method="POST" class="inv-sidebar-logout-form">
-            @csrf
-            <button type="submit" class="inv-sidebar-logout-btn">
-                <i data-lucide="log-out" style="width: 17px; height: 17px;"></i>
-                <span>Log Out</span>
-            </button>
-        </form>
-
-        <div class="sidebar-footer" style="margin-top: 10px; border-top: none; padding-top: 6px;">
-            <p>INVENTRA</p>
-            <p>Management System</p>
-        </div>
-
-    </aside>
+    @include('partials.top_nav')
 
     <main class="main">
-
-        <div class="header">
-
-            <div>
-                <h1>Dashboard</h1>
-                <p>Monitor your gym supplement inventory, stock health, and product status.</p>
-            </div>
-
-            <div class="header-actions">
-
-                <button type="button" onclick="toggleAppTheme()" id="adminThemeBtn" title="Switch White / Dark Mode" style="display: inline-flex; align-items: center; gap: 7px; padding: 9px 14px; border-radius: 9px; border: 1px solid var(--border, #e2e8f0); background: var(--white, #ffffff); color: var(--text-dark, #0f172a); cursor: pointer; font-size: 13px; font-weight: 600; transition: 0.2s;">
-                    <i data-lucide="moon" id="adminThemeIcon" style="width: 16px; height: 16px;"></i>
-                    <span id="adminThemeText">Dark Mode</span>
-                </button>
-
-                <div class="user-info">
-                    <div class="user-avatar">
-                        {{ strtoupper(substr(Auth::user()->name, 0, 1)) }}
-                    </div>
-
-                    <div class="user-details">
-                        <p>{{ Auth::user()->name }}</p>
-                        <span>Administrator</span>
-                    </div>
-                </div>
-
-                <form action="{{ route('logout') }}" method="POST">
-                    @csrf
-
-                    <button type="submit" class="logout-button">
-                        Logout
-                    </button>
-                </form>
-
-            </div>
-
-        </div>
 
         @php
             $dashTotal = max(0, (int) ($totalProducts ?? 0));
@@ -1236,6 +1118,45 @@
             </div>
         </div>
         @endif
+
+        <section class="bento-hero">
+            <div class="bento-hero-left">
+                <h1 class="bento-greeting">Admin Dashboard</h1>
+                <div class="bento-prop-strip">
+                    <div class="bento-prop-seg" style="flex: {{ max(18, $pctHealthy) }};">
+                        <span class="bento-prop-lbl">In Stock</span>
+                        <div class="bento-prop-pill is-dark">{{ $pctHealthy }}%</div>
+                    </div>
+                    <div class="bento-prop-seg" style="flex: {{ max(14, $pctLow) }};">
+                        <span class="bento-prop-lbl">Low Stock</span>
+                        <div class="bento-prop-pill is-blue">{{ $pctLow }}%</div>
+                    </div>
+                    <div class="bento-prop-seg" style="flex: {{ max(14, $pctOut) }};">
+                        <span class="bento-prop-lbl">Out of Stock</span>
+                        <div class="bento-prop-pill is-striped">{{ $pctOut }}%</div>
+                    </div>
+                    <div class="bento-prop-seg">
+                        <span class="bento-prop-lbl">Expired</span>
+                        <div class="bento-prop-pill is-outline">{{ $expiredCount ?? 0 }}</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="bento-big-metrics">
+                <div class="bento-big-stat">
+                    <span class="bento-big-num"><i data-lucide="package"></i> {{ number_format($totalProducts ?? 0) }}</span>
+                    <span class="bento-big-lbl">Products</span>
+                </div>
+                <div class="bento-big-stat">
+                    <span class="bento-big-num"><i data-lucide="truck"></i> {{ number_format($totalSuppliers ?? 0) }}</span>
+                    <span class="bento-big-lbl">Suppliers</span>
+                </div>
+                <div class="bento-big-stat">
+                    <span class="bento-big-num"><i data-lucide="boxes"></i> {{ number_format($totalStockUnits ?? 0) }}</span>
+                    <span class="bento-big-lbl">Units On Hand</span>
+                </div>
+            </div>
+        </section>
 
         @include('partials.action_queue', ['queue' => $actionQueue ?? null])
 
@@ -1607,12 +1528,12 @@
         }
 
         function toggleAppTheme() {
-            const current = localStorage.getItem('gym_theme') || 'light';
+            const current = localStorage.getItem('gym_theme') || 'dark';
             applyAppTheme(current === 'dark' ? 'light' : 'dark');
         }
 
         document.addEventListener('DOMContentLoaded', function() {
-            const current = localStorage.getItem('gym_theme') || 'light';
+            const current = localStorage.getItem('gym_theme') || 'dark';
             applyAppTheme(current);
             if (window.lucide) {
                 lucide.createIcons();

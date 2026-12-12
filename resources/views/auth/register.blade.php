@@ -4,10 +4,11 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Register | INVENTRA</title>
+    <link rel="icon" type="image/png" href="{{ asset('images/inventra-logo.png') }}">
 
     <script>
         (function() {
-            const savedTheme = localStorage.getItem('gym_theme') || 'light';
+            const savedTheme = localStorage.getItem('gym_theme') || 'dark';
             if (savedTheme === 'dark') {
                 document.documentElement.classList.add('dark');
                 document.documentElement.setAttribute('data-theme', 'dark');
@@ -27,33 +28,43 @@
         }
 
         :root {
-            --bg-gradient: linear-gradient(135deg, #e2e8f0 0%, #eff6ff 50%, #f1f5f9 100%);
+            --bg-gradient: #F4F7FC;
             --card-bg: #ffffff;
             --text-heading: #0f172a;
             --text-body: #334155;
             --text-muted: #64748b;
-            --input-bg: #f8fafc;
-            --input-border: #cbd5e1;
+            --input-bg: #f8fafd;
+            --input-border: #d6e0ee;
             --input-text: #0f172a;
-            --card-border: rgba(15, 23, 42, 0.08);
-            --card-shadow: 0 24px 60px rgba(15, 23, 42, 0.10);
-            --footer-border: #e2e8f0;
+            --card-border: #e6edf6;
+            --card-shadow: 0 20px 50px rgba(15, 23, 42, 0.07);
+            --footer-border: #e6edf6;
             --tab-bg: #f1f5f9;
         }
 
         html.dark, body.dark-mode {
-            --bg-gradient: linear-gradient(135deg, #020617 0%, #0b1120 55%, #030712 100%);
-            --card-bg: #111827;
-            --text-heading: #f9fafb;
-            --text-body: #e5e7eb;
-            --text-muted: #9ca3af;
-            --input-bg: #1f2937;
-            --input-border: #374151;
-            --input-text: #f9fafb;
-            --card-border: rgba(255, 255, 255, 0.08);
-            --card-shadow: 0 25px 60px rgba(0, 0, 0, 0.55);
-            --footer-border: #1f2937;
-            --tab-bg: #1f2937;
+            --bg-gradient: radial-gradient(circle at 82% 16%, rgba(37, 99, 235, 0.34) 0%, transparent 42%), linear-gradient(150deg, #070C1A 0%, #0D162C 52%, #080E1E 100%);
+            --card-bg: rgba(17, 27, 50, 0.84);
+            --text-heading: #f8fafc;
+            --text-body: #e2e8f0;
+            --text-muted: #94a3b8;
+            --input-bg: rgba(11, 18, 36, 0.85);
+            --input-border: rgba(148, 163, 184, 0.24);
+            --input-text: #f8fafc;
+            --card-border: rgba(96, 165, 250, 0.24);
+            --card-shadow: 0 26px 64px rgba(0, 0, 0, 0.55);
+            --footer-border: rgba(148, 163, 184, 0.16);
+            --tab-bg: #162033;
+        }
+
+        html.dark .inv-logo-light,
+        body.dark-mode .inv-logo-light {
+            display: none !important;
+        }
+
+        html.dark .inv-logo-dark,
+        body.dark-mode .inv-logo-dark {
+            display: block !important;
         }
 
         body {
@@ -385,12 +396,9 @@
 
 <div class="register-container">
 
-    <div class="brand">
-        <div class="brand-icon">
-            <i data-lucide="dumbbell" style="width: 30px; height: 30px;"></i>
-        </div>
-        <h2>GYM <span>SUPPLEMENT</span></h2>
-        <p class="subtitle">Inventory Management System</p>
+    <div class="brand" style="display:flex; flex-direction:column; align-items:center; gap:6px; margin-bottom:22px;">
+        <x-inventra-logo size="md" :showTagline="true" />
+        <p class="subtitle" style="margin-top:4px;">Gym Supplement Inventory Management System</p>
     </div>
 
     <div class="welcome">
@@ -615,7 +623,7 @@
     }
 
     function toggleAuthTheme() {
-        const current = localStorage.getItem('gym_theme') || 'light';
+        const current = localStorage.getItem('gym_theme') || 'dark';
         applyAuthTheme(current === 'dark' ? 'light' : 'dark');
     }
 
@@ -662,7 +670,7 @@
     }
 
     document.addEventListener('DOMContentLoaded', function() {
-        const current = localStorage.getItem('gym_theme') || 'light';
+        const current = localStorage.getItem('gym_theme') || 'dark';
         applyAuthTheme(current);
         if (window.lucide) {
             lucide.createIcons();

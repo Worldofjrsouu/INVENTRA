@@ -4,10 +4,11 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Products | INVENTRA</title>
+    <link rel="icon" type="image/png" href="{{ asset('images/inventra-logo.png') }}">
 
     <script>
         (function() {
-            const savedTheme = localStorage.getItem('gym_theme') || 'light';
+            const savedTheme = localStorage.getItem('gym_theme') || 'dark';
             if (savedTheme === 'dark') {
                 document.documentElement.classList.add('dark');
                 document.documentElement.setAttribute('data-theme', 'dark');
@@ -613,10 +614,12 @@
         input, select { font-size: 15px; }
         button, .btn { font-size: 14px; font-weight: 600; }
     </style>
-    <link rel="stylesheet" href="{{ asset('css/inventra-theme.css') }}">
+    <link rel="stylesheet" href="{{ asset('css/inventra-theme.css') }}?v=20261213-3">
 </head>
 
 <body>
+
+    @include('partials.top_nav')
 
     <div class="container">
 
@@ -632,15 +635,6 @@
             </div>
 
             <div class="header-buttons">
-                <button type="button" onclick="toggleAppTheme()" id="themeBtn" title="Switch White / Dark Mode" style="display: inline-flex; align-items: center; gap: 7px; padding: 10px 16px; border-radius: 9px; border: 1px solid var(--border); background: var(--white); color: var(--text-dark); cursor: pointer; font-size: 13px; font-weight: 600; transition: 0.2s;">
-                    <i data-lucide="moon" id="themeBtnIcon" style="width: 16px; height: 16px;"></i>
-                    <span id="themeBtnText">Dark Mode</span>
-                </button>
-
-                <a href="{{ route('dashboard') }}" class="btn btn-dashboard">
-                    ← Dashboard
-                </a>
-
                 <a href="{{ route('products.create') }}" class="btn btn-primary">
                     + Add Product
                 </a>
@@ -857,12 +851,12 @@
         }
 
         function toggleAppTheme() {
-            const current = localStorage.getItem('gym_theme') || 'light';
+            const current = localStorage.getItem('gym_theme') || 'dark';
             applyAppTheme(current === 'dark' ? 'light' : 'dark');
         }
 
         document.addEventListener('DOMContentLoaded', function() {
-            const current = localStorage.getItem('gym_theme') || 'light';
+            const current = localStorage.getItem('gym_theme') || 'dark';
             applyAppTheme(current);
             if (window.lucide) {
                 lucide.createIcons();

@@ -38,6 +38,45 @@
         </div>
     </div>
 
+    <section class="bento-hero">
+        <div class="bento-hero-left">
+            <h2 class="bento-greeting" style="font-size: 16px !important; margin-bottom: 10px !important;">Stock &amp; Replenishment Summary</h2>
+            <div class="bento-prop-strip">
+                <div class="bento-prop-seg" style="flex: {{ max(18, $pctHealthy) }};">
+                    <span class="bento-prop-lbl">In Stock</span>
+                    <div class="bento-prop-pill is-dark">{{ $pctHealthy }}%</div>
+                </div>
+                <div class="bento-prop-seg" style="flex: {{ max(14, $pctLow) }};">
+                    <span class="bento-prop-lbl">Low Stock</span>
+                    <div class="bento-prop-pill is-blue">{{ $pctLow }}%</div>
+                </div>
+                <div class="bento-prop-seg" style="flex: {{ max(14, $pctOut) }};">
+                    <span class="bento-prop-lbl">Out of Stock</span>
+                    <div class="bento-prop-pill is-striped">{{ $pctOut }}%</div>
+                </div>
+                <div class="bento-prop-seg">
+                    <span class="bento-prop-lbl">Expiring 60d</span>
+                    <div class="bento-prop-pill is-outline">{{ $expiringSoonCount ?? 0 }}</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="bento-big-metrics">
+            <div class="bento-big-stat">
+                <span class="bento-big-num"><i data-lucide="package"></i> {{ number_format($totalProducts ?? 0) }}</span>
+                <span class="bento-big-lbl">Products</span>
+            </div>
+            <div class="bento-big-stat">
+                <span class="bento-big-num"><i data-lucide="truck"></i> {{ number_format($totalSuppliers ?? 0) }}</span>
+                <span class="bento-big-lbl">Suppliers</span>
+            </div>
+            <div class="bento-big-stat">
+                <span class="bento-big-num"><i data-lucide="alert-triangle"></i> {{ number_format(($lowStockProducts ?? 0) + ($outOfStockCount ?? 0)) }}</span>
+                <span class="bento-big-lbl">Replenishment</span>
+            </div>
+        </div>
+    </section>
+
     @include('partials.action_queue', ['queue' => $actionQueue ?? null])
 
     <div class="inv-dash-grid">

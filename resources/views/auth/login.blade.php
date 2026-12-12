@@ -3,11 +3,12 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Login | INVENTRA</title>
+    <title>Sign In | INVENTRA</title>
+    <link rel="icon" type="image/png" href="{{ asset('images/inventra-logo.png') }}">
 
     <script>
-        (function() {
-            const savedTheme = localStorage.getItem('gym_theme') || 'light';
+        (function () {
+            const savedTheme = localStorage.getItem('gym_theme') || 'dark';
             if (savedTheme === 'dark') {
                 document.documentElement.classList.add('dark');
                 document.documentElement.setAttribute('data-theme', 'dark');
@@ -23,168 +24,211 @@
             margin: 0;
             padding: 0;
             box-sizing: border-box;
-            font-family: 'Segoe UI', Arial, sans-serif;
+            font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif;
         }
 
         :root {
-            --bg-gradient: linear-gradient(135deg, #e2e8f0 0%, #eff6ff 50%, #f1f5f9 100%);
-            --card-bg: #ffffff;
-            --text-heading: #0f172a;
+            --bg: #EEF3FB;
+            --surface: rgba(255, 255, 255, 0.94);
+            --surface-subtle: #F4F7FC;
+            --primary: #2563EB;
+            --primary-hover: #1D4ED8;
+            --primary-soft: rgba(37, 99, 235, 0.12);
+            --text-heading: #0F172A;
             --text-body: #334155;
-            --text-muted: #64748b;
-            --input-bg: #f8fafc;
-            --input-border: #cbd5e1;
-            --input-text: #0f172a;
-            --card-border: rgba(15, 23, 42, 0.08);
-            --card-shadow: 0 24px 60px rgba(15, 23, 42, 0.10);
-            --footer-border: #e2e8f0;
-            --notice-bg: rgba(37, 99, 235, 0.06);
-            --notice-border: rgba(37, 99, 235, 0.22);
+            --text-muted: #64748B;
+            --input-bg: #F8FAFD;
+            --input-border: #D6E0EE;
+            --input-text: #0F172A;
+            --card-border: rgba(15, 23, 42, 0.10);
+            --card-shadow: 0 22px 54px rgba(15, 23, 42, 0.08);
+            --divider: #E6EDF6;
         }
 
         html.dark, body.dark-mode {
-            --bg-gradient: linear-gradient(135deg, #020617 0%, #0b1120 55%, #030712 100%);
-            --card-bg: #111827;
-            --text-heading: #f9fafb;
-            --text-body: #e5e7eb;
-            --text-muted: #9ca3af;
-            --input-bg: #1f2937;
-            --input-border: #374151;
-            --input-text: #f9fafb;
-            --card-border: rgba(255, 255, 255, 0.08);
-            --card-shadow: 0 25px 60px rgba(0, 0, 0, 0.55);
-            --footer-border: #1f2937;
-            --notice-bg: rgba(59, 130, 246, 0.12);
-            --notice-border: rgba(59, 130, 246, 0.28);
+            --bg: #080E1E;
+            --surface: rgba(17, 27, 50, 0.84);
+            --surface-subtle: rgba(255, 255, 255, 0.06);
+            --primary-soft: rgba(59, 130, 246, 0.18);
+            --text-heading: #F8FAFC;
+            --text-body: #E2E8F0;
+            --text-muted: #94A3B8;
+            --input-bg: rgba(11, 18, 36, 0.85);
+            --input-border: rgba(148, 163, 184, 0.24);
+            --input-text: #F8FAFC;
+            --card-border: rgba(96, 165, 250, 0.24);
+            --card-shadow: 0 26px 64px rgba(0, 0, 0, 0.55);
+            --divider: rgba(148, 163, 184, 0.16);
+        }
+
+        html.dark .inv-logo-light,
+        body.dark-mode .inv-logo-light {
+            display: none !important;
+        }
+
+        html.dark .inv-logo-dark,
+        body.dark-mode .inv-logo-dark {
+            display: block !important;
         }
 
         body {
             min-height: 100vh;
             display: flex;
-            justify-content: center;
-            align-items: center;
-            padding: 24px;
-            background: var(--bg-gradient);
+            flex-direction: column;
+            background:
+                radial-gradient(circle at 82% 14%, rgba(37, 99, 235, 0.16) 0%, transparent 42%),
+                var(--bg);
             color: var(--text-body);
-            transition: background 0.25s ease, color 0.25s ease;
-            position: relative;
+            font-size: 15.5px;
+            -webkit-font-smoothing: antialiased;
         }
 
-        .auth-theme-toggle {
-            position: fixed;
-            top: 20px;
-            right: 24px;
-            z-index: 100;
+        html.dark body,
+        body.dark-mode {
+            background:
+                radial-gradient(circle at 82% 16%, rgba(37, 99, 235, 0.34) 0%, transparent 42%),
+                radial-gradient(circle at 18% 78%, rgba(37, 99, 235, 0.20) 0%, transparent 46%),
+                linear-gradient(150deg, #070C1A 0%, #0D162C 52%, #080E1E 100%);
+        }
+
+        .auth-topbar {
+            width: 100%;
+            background: var(--surface);
+            border-bottom: 1px solid var(--card-border);
+            padding: 14px 28px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+        }
+
+        .auth-topbar-actions {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-shrink: 0;
+        }
+
+        .auth-back-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            padding: 9px 15px;
+            border-radius: 10px;
+            border: 1px solid var(--input-border);
+            background: var(--surface-subtle);
+            color: var(--text-heading);
+            text-decoration: none;
+            font-size: 13px;
+            font-weight: 600;
+            white-space: nowrap;
+            transition: all 0.16s ease;
+        }
+
+        .auth-back-btn:hover {
+            border-color: var(--primary);
+            color: var(--primary);
         }
 
         .auth-theme-btn {
             display: inline-flex;
             align-items: center;
             gap: 8px;
-            padding: 9px 16px;
-            border-radius: 20px;
+            padding: 9px 15px;
+            border-radius: 12px;
             border: 1px solid var(--input-border);
-            background: var(--card-bg);
+            background: var(--surface-subtle);
             color: var(--text-heading);
             cursor: pointer;
             font-size: 13px;
             font-weight: 600;
-            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
-            transition: all 0.2s ease;
+            transition: all 0.16s ease;
         }
 
         .auth-theme-btn:hover {
-            transform: translateY(-1px);
-            border-color: #2563eb;
-            color: #2563eb;
+            border-color: var(--primary);
+            color: var(--primary);
+        }
+
+        .auth-stage {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 36px 20px 56px;
         }
 
         .login-container {
             width: 100%;
-            max-width: 450px;
-            background: var(--card-bg);
-            padding: 38px;
-            border-radius: 20px;
-            box-shadow: var(--card-shadow);
+            max-width: 440px;
+            background: var(--surface);
             border: 1px solid var(--card-border);
-            transition: background 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
+            border-radius: 24px;
+            padding: 38px 36px 32px;
+            box-shadow: var(--card-shadow);
         }
 
-        .brand {
-            text-align: center;
+        .login-brand-wrap {
+            display: flex;
+            justify-content: center;
             margin-bottom: 22px;
         }
 
-        .brand-icon {
-            width: 62px;
-            height: 62px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            margin: 0 auto 14px;
-            border-radius: 16px;
-            background: linear-gradient(135deg, #2563eb, #1d4ed8);
-            color: white;
-            box-shadow: 0 10px 24px rgba(37, 99, 235, 0.28);
-        }
-
-        .brand h2 {
-            font-size: 23px;
+        .login-heading {
+            font-size: 28px;
             font-weight: 800;
             color: var(--text-heading);
-            letter-spacing: 0.4px;
-            margin-bottom: 4px;
-        }
-
-        .brand h2 span {
-            color: #3b82f6;
-        }
-
-        .subtitle {
-            color: var(--text-muted);
-            font-size: 14px;
-        }
-
-        .welcome {
-            margin-bottom: 18px;
             text-align: center;
+            margin-bottom: 8px;
+            letter-spacing: -0.02em;
         }
 
-        .welcome h3 {
-            font-size: 19px;
-            font-weight: 700;
-            color: var(--text-heading);
-            margin-bottom: 4px;
-        }
-
-        .welcome p {
-            font-size: 14px;
+        .login-sub {
+            font-size: 15px;
             color: var(--text-muted);
+            text-align: center;
+            margin-bottom: 26px;
         }
 
-        .auth-notice {
-            background: var(--notice-bg);
-            border: 1px solid var(--notice-border);
-            border-radius: 10px;
-            padding: 11px 14px;
-            font-size: 12.5px;
-            color: var(--text-body);
-            line-height: 1.5;
+        .success {
+            background: rgba(22, 163, 74, 0.1);
+            border: 1px solid rgba(22, 163, 74, 0.3);
+            color: #15803d;
+            padding: 12px 14px;
+            border-radius: 12px;
+            font-size: 13px;
+            font-weight: 600;
             margin-bottom: 18px;
-            display: flex;
-            align-items: flex-start;
-            gap: 10px;
+        }
+
+        html.dark .success {
+            color: #86efac;
+        }
+
+        .error {
+            background: rgba(220, 38, 38, 0.08);
+            border: 1px solid rgba(220, 38, 38, 0.28);
+            color: #dc2626;
+            padding: 12px 14px;
+            border-radius: 12px;
+            font-size: 13px;
+            font-weight: 600;
+            margin-bottom: 18px;
+        }
+
+        html.dark .error {
+            color: #fca5a5;
         }
 
         .form-group {
-            margin-bottom: 16px;
+            margin-bottom: 18px;
         }
 
         label {
             display: block;
-            margin-bottom: 7px;
-            font-weight: 600;
-            font-size: 14px;
+            margin-bottom: 6px;
+            font-size: 13px;
+            font-weight: 700;
             color: var(--text-heading);
         }
 
@@ -196,31 +240,27 @@
 
         input {
             width: 100%;
-            padding: 12px 14px;
+            padding: 13px 15px;
             border: 1px solid var(--input-border);
-            border-radius: 10px;
+            border-radius: 12px;
             background: var(--input-bg);
             color: var(--input-text);
-            font-size: 15px;
+            font-size: 14.5px;
             outline: none;
-            transition: 0.2s ease;
+            transition: border-color 0.16s ease, box-shadow 0.16s ease;
         }
 
         input.has-toggle {
-            padding-right: 44px;
+            padding-right: 46px;
         }
 
         input.is-invalid {
             border-color: #ef4444;
         }
 
-        input::placeholder {
-            color: var(--text-muted);
-        }
-
         input:focus {
-            border-color: #3b82f6;
-            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.16);
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.16);
         }
 
         .toggle-pw-btn {
@@ -234,28 +274,32 @@
             display: inline-flex;
             align-items: center;
             justify-content: center;
-            border-radius: 6px;
+            border-radius: 8px;
         }
 
         .toggle-pw-btn:hover {
-            color: #2563eb;
+            color: var(--text-heading);
         }
 
         .field-error {
             color: #dc2626;
-            font-size: 12.5px;
+            font-size: 12px;
             margin-top: 5px;
-            font-weight: 500;
+            font-weight: 600;
+        }
+
+        html.dark .field-error {
+            color: #f87171;
         }
 
         .login-button {
             width: 100%;
-            padding: 13px 16px;
+            padding: 13px 18px;
             margin-top: 6px;
-            background: linear-gradient(135deg, #2563eb, #1d4ed8);
+            background: var(--primary);
             border: none;
-            border-radius: 10px;
-            color: white;
+            border-radius: 12px;
+            color: #FFFFFF;
             font-weight: 700;
             cursor: pointer;
             font-size: 15px;
@@ -263,14 +307,13 @@
             align-items: center;
             justify-content: center;
             gap: 8px;
-            transition: 0.2s ease;
-            box-shadow: 0 5px 15px rgba(37, 99, 235, 0.25);
+            box-shadow: 0 8px 20px rgba(37, 99, 235, 0.25);
+            transition: background 0.16s ease, transform 0.16s ease;
         }
 
         .login-button:hover:not(:disabled) {
-            background: linear-gradient(135deg, #1d4ed8, #1e40af);
+            background: var(--primary-hover);
             transform: translateY(-1px);
-            box-shadow: 0 8px 20px rgba(37, 99, 235, 0.35);
         }
 
         .login-button:disabled {
@@ -278,197 +321,192 @@
             cursor: not-allowed;
         }
 
-        .links {
-            text-align: center;
-            margin-top: 20px;
+        .meta-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-top: 16px;
             font-size: 13px;
-            line-height: 1.9;
             color: var(--text-muted);
         }
 
-        a {
-            color: #2563eb;
-            font-weight: 600;
+        .meta-row a {
+            color: var(--primary);
             text-decoration: none;
-            transition: 0.2s ease;
+            font-weight: 700;
         }
 
-        a:hover {
-            color: #1d4ed8;
+        .meta-row a:hover {
             text-decoration: underline;
         }
 
-        .error {
-            background: #fef2f2;
-            color: #b91c1c;
-            border: 1px solid #fecaca;
-            padding: 12px 14px;
-            border-radius: 10px;
-            margin-bottom: 16px;
-            font-size: 13px;
-            line-height: 1.5;
+        .role-note {
+            margin-top: 22px;
+            padding-top: 18px;
+            border-top: 1px solid var(--divider);
+            font-size: 12.5px;
+            color: var(--text-muted);
+            line-height: 1.6;
         }
 
-        .success {
-            background: #ecfdf5;
-            color: #047857;
-            border: 1px solid #a7f3d0;
-            padding: 12px 14px;
-            border-radius: 10px;
-            margin-bottom: 16px;
-            font-size: 13px;
-            line-height: 1.5;
+        .role-note strong {
+            color: var(--text-heading);
+        }
+
+        .setup-link {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            margin-top: 10px;
+            color: var(--primary);
+            font-weight: 700;
+            text-decoration: none;
+        }
+
+        .setup-link:hover {
+            text-decoration: underline;
         }
 
         .footer {
             margin-top: 20px;
-            padding-top: 15px;
-            border-top: 1px solid var(--footer-border);
             text-align: center;
+            font-size: 12px;
             color: var(--text-muted);
-            font-size: 11px;
         }
 
-        @media (max-width: 480px) {
-            body { padding: 16px 10px !important; }
-            .login-container { padding: 24px 16px !important; border-radius: 14px !important; }
-            .auth-theme-toggle { top: 10px !important; right: 12px !important; }
+        @media (max-width: 520px) {
+            .auth-topbar {
+                padding: 12px 16px;
+            }
+            .login-container {
+                padding: 28px 22px 24px;
+            }
         }
     </style>
 </head>
-
 <body>
 
-<div class="auth-theme-toggle">
-    <button type="button" class="auth-theme-btn" onclick="toggleAuthTheme()" id="authThemeBtn" title="Switch White / Dark Mode">
-        <i data-lucide="moon" id="authThemeIcon" style="width: 16px; height: 16px;"></i>
-        <span id="authThemeText">Dark Mode</span>
-    </button>
-</div>
+<header class="auth-topbar">
+    <a href="{{ route('home') }}" style="text-decoration: none; display: inline-flex; align-items: center;" aria-label="INVENTRA Home">
+        <x-inventra-logo size="sm" :showTagline="true" />
+    </a>
 
-<div class="login-container">
+    <div class="auth-topbar-actions">
+        <a href="{{ route('home') }}" class="auth-back-btn">
+            <i data-lucide="arrow-left" style="width: 15px; height: 15px;"></i>
+            <span>Back to home</span>
+        </a>
 
-    <div class="brand">
-        <div class="brand-icon">
-            <i data-lucide="dumbbell" style="width: 30px; height: 30px;"></i>
-        </div>
-        <x-inventra-logo size="lg" :showTagline="true" />
+        <button type="button" class="auth-theme-btn" onclick="toggleAuthTheme()" id="authThemeBtn" title="Switch White / Dark Mode">
+            <i data-lucide="moon" id="authThemeIcon" style="width: 15px; height: 15px;"></i>
+            <span id="authThemeText">Dark Mode</span>
+        </button>
     </div>
+</header>
 
-    <div class="welcome">
-        <h3>Welcome Back</h3>
-        <p>Sign in with your account credentials to access your workspace.</p>
-    </div>
-
-    <div class="auth-notice">
-        <i data-lucide="shield-check" style="width: 17px; height: 17px; color: #2563eb; flex-shrink: 0; margin-top: 1px;"></i>
-        <span>Your role (Admin, Staff, or Procurement Officer) is detected automatically upon sign-in.</span>
-    </div>
-
-    @if(session('success'))
-        <div class="success">
-            ✓ {{ session('success') }}
-        </div>
-    @endif
-
-    @if(session('status'))
-        <div class="success">
-            ✓ {{ session('status') }}
-        </div>
-    @endif
-
-    @if(isset($errors) && $errors->any())
-        <div class="error">
-            @foreach($errors->all() as $error)
-                <p>{{ $error }}</p>
-            @endforeach
-        </div>
-    @endif
-
-    <form action="{{ route('login.authenticate') }}" method="POST" id="loginForm">
-        @csrf
-
-        <div class="form-group">
-            <label for="email">Email Address</label>
-            <input
-                type="email"
-                id="email"
-                name="email"
-                value="{{ old('email') }}"
-                placeholder="you@example.com"
-                autocomplete="email"
-                class="{{ (isset($errors) && $errors->has('email')) ? 'is-invalid' : '' }}"
-                required
-            >
-            @if(isset($errors) && $errors->has('email'))
-                <div class="field-error">{{ $errors->first('email') }}</div>
-            @endif
+<main class="auth-stage">
+    <div class="login-container">
+        <div class="login-brand-wrap">
+            <x-inventra-logo size="md" :showTagline="true" />
         </div>
 
-        <div class="form-group">
-            <label for="password">Password</label>
-            <div class="input-wrap">
+        <h1 class="login-heading">Sign In</h1>
+        <p class="login-sub">Access your INVENTRA inventory workspace.</p>
+
+        @if(session('success'))
+            <div class="success">{{ session('success') }}</div>
+        @endif
+
+        @if(session('status'))
+            <div class="success">{{ session('status') }}</div>
+        @endif
+
+        @if(isset($errors) && $errors->any())
+            <div class="error">
+                @foreach($errors->all() as $error)
+                    <p>{{ $error }}</p>
+                @endforeach
+            </div>
+        @endif
+
+        <form action="{{ route('login.authenticate') }}" method="POST" id="loginForm">
+            @csrf
+
+            <div class="form-group">
+                <label for="email">Email Address</label>
                 <input
-                    type="password"
-                    id="password"
-                    name="password"
-                    placeholder="Enter your password"
-                    autocomplete="current-password"
-                    class="has-toggle {{ (isset($errors) && $errors->has('password')) ? 'is-invalid' : '' }}"
+                    type="email"
+                    id="email"
+                    name="email"
+                    value="{{ old('email') }}"
+                    placeholder="name@inventra.com"
+                    autocomplete="email"
+                    class="{{ (isset($errors) && $errors->has('email')) ? 'is-invalid' : '' }}"
                     required
                 >
-                <button type="button" class="toggle-pw-btn" onclick="togglePasswordVisibility('password', this)" aria-label="Show or hide password">
-                    <i data-lucide="eye" style="width: 18px; height: 18px;"></i>
-                </button>
+                @if(isset($errors) && $errors->has('email'))
+                    <div class="field-error">{{ $errors->first('email') }}</div>
+                @endif
             </div>
-            @if(isset($errors) && $errors->has('password'))
-                <div class="field-error">{{ $errors->first('password') }}</div>
-            @endif
+
+            <div class="form-group">
+                <label for="password">Password</label>
+                <div class="input-wrap">
+                    <input
+                        type="password"
+                        id="password"
+                        name="password"
+                        placeholder="Enter your password"
+                        autocomplete="current-password"
+                        class="has-toggle {{ (isset($errors) && $errors->has('password')) ? 'is-invalid' : '' }}"
+                        required
+                    >
+                    <button type="button" class="toggle-pw-btn" onclick="togglePasswordVisibility('password', this)" aria-label="Show or hide password">
+                        <i data-lucide="eye" style="width: 18px; height: 18px;"></i>
+                    </button>
+                </div>
+                @if(isset($errors) && $errors->has('password'))
+                    <div class="field-error">{{ $errors->first('password') }}</div>
+                @endif
+            </div>
+
+            <button type="submit" class="login-button" id="loginSubmitBtn">
+                <span id="loginBtnLabel">Sign In</span>
+                <i data-lucide="arrow-right" style="width: 16px; height: 16px;"></i>
+            </button>
+        </form>
+
+        <div class="meta-row">
+            <span>Automatic role routing</span>
+            <a href="{{ route('password.request') }}">Forgot Password?</a>
         </div>
 
-        <button type="submit" class="login-button" id="loginSubmitBtn">
-            <span id="loginBtnLabel">Sign In</span>
-            <i data-lucide="arrow-right" style="width: 16px; height: 16px;"></i>
-        </button>
-    </form>
-
-    <div class="links">
-        <a href="{{ route('password.request') }}">Forgot Password?</a>
-        <div style="margin-top: 12px; padding-top: 12px; border-top: 1px dashed var(--input-border);">
+        <div class="role-note">
+            <div>Your role (<strong>Admin</strong>, <strong>Inventory Staff</strong>, or <strong>Procurement Officer</strong>) is detected automatically upon sign-in.</div>
             @if(!($hasAdmin ?? true))
-                <span style="display: block; margin-bottom: 6px; font-weight: 500;">Initial System Setup</span>
-                <a href="{{ route('register') }}" id="register-link" style="display: inline-flex; align-items: center; gap: 5px; font-size: 13px;">
-                    <i data-lucide="shield-check" style="width: 14px; height: 14px;"></i> First Admin Setup
+                <a href="{{ route('register') }}" id="register-link" class="setup-link">
+                    <i data-lucide="shield-check" style="width: 15px; height: 15px;"></i>
+                    <span>First Admin Setup</span>
                 </a>
             @else
-                <span style="display: block; font-size: 12.5px; color: var(--text-muted);">
-                    Need an account? Contact your system Administrator.
-                </span>
+                <div style="margin-top: 8px;">Need an account? Contact your system Administrator.</div>
             @endif
         </div>
-    </div>
 
-    <div class="footer">
-        INVENTRA: Gym Supplement Inventory Management System
+        <div class="footer">
+            INVENTRA: Gym Supplement Inventory Management System
+        </div>
     </div>
-
-</div>
+</main>
 
 <script src="https://unpkg.com/lucide@latest"></script>
 <script>
     function applyAuthTheme(theme) {
         const isDark = theme === 'dark';
-        if (isDark) {
-            document.documentElement.classList.add('dark');
-            document.body.classList.add('dark-mode');
-            document.documentElement.setAttribute('data-theme', 'dark');
-            localStorage.setItem('gym_theme', 'dark');
-        } else {
-            document.documentElement.classList.remove('dark');
-            document.body.classList.remove('dark-mode');
-            document.documentElement.setAttribute('data-theme', 'light');
-            localStorage.setItem('gym_theme', 'light');
-        }
+        document.documentElement.classList.toggle('dark', isDark);
+        document.body.classList.toggle('dark-mode', isDark);
+        document.documentElement.setAttribute('data-theme', isDark ? 'dark' : 'light');
+        localStorage.setItem('gym_theme', isDark ? 'dark' : 'light');
 
         const themeText = document.getElementById('authThemeText');
         const themeIcon = document.getElementById('authThemeIcon');
@@ -476,14 +514,11 @@
             themeText.textContent = isDark ? 'White Mode' : 'Dark Mode';
             themeIcon.setAttribute('data-lucide', isDark ? 'sun' : 'moon');
         }
-
-        if (window.lucide) {
-            lucide.createIcons();
-        }
+        if (window.lucide) lucide.createIcons();
     }
 
     function toggleAuthTheme() {
-        const current = localStorage.getItem('gym_theme') || 'light';
+        const current = localStorage.getItem('gym_theme') || 'dark';
         applyAuthTheme(current === 'dark' ? 'light' : 'dark');
     }
 
@@ -499,18 +534,14 @@
         }
     }
 
-    document.addEventListener('DOMContentLoaded', function() {
-        const current = localStorage.getItem('gym_theme') || 'light';
-        applyAuthTheme(current);
-        if (window.lucide) {
-            lucide.createIcons();
-        }
+    document.addEventListener('DOMContentLoaded', function () {
+        applyAuthTheme(localStorage.getItem('gym_theme') || 'dark');
 
         const loginForm = document.getElementById('loginForm');
         const submitBtn = document.getElementById('loginSubmitBtn');
         const btnLabel = document.getElementById('loginBtnLabel');
         if (loginForm && submitBtn && btnLabel) {
-            loginForm.addEventListener('submit', function() {
+            loginForm.addEventListener('submit', function () {
                 submitBtn.disabled = true;
                 btnLabel.textContent = 'Signing in...';
             });

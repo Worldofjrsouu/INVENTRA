@@ -621,6 +621,45 @@
                 $stLenOut = ($stOut / $stDenom) * $stRingC;
             @endphp
 
+            <section class="bento-hero">
+                <div class="bento-hero-left">
+                    <h1 class="bento-greeting">Inventory Staff Dashboard</h1>
+                    <div class="bento-prop-strip">
+                        <div class="bento-prop-seg" style="flex: {{ max(18, $stPctHealthy) }};">
+                            <span class="bento-prop-lbl">In Stock</span>
+                            <div class="bento-prop-pill is-dark">{{ $stPctHealthy }}%</div>
+                        </div>
+                        <div class="bento-prop-seg" style="flex: {{ max(14, $stPctLow) }};">
+                            <span class="bento-prop-lbl">Low Stock</span>
+                            <div class="bento-prop-pill is-blue">{{ $stPctLow }}%</div>
+                        </div>
+                        <div class="bento-prop-seg" style="flex: {{ max(14, $stPctOut) }};">
+                            <span class="bento-prop-lbl">Out of Stock</span>
+                            <div class="bento-prop-pill is-striped">{{ $stPctOut }}%</div>
+                        </div>
+                        <div class="bento-prop-seg">
+                            <span class="bento-prop-lbl">Expired</span>
+                            <div class="bento-prop-pill is-outline">{{ $expiredProducts ?? 0 }}</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="bento-big-metrics">
+                    <div class="bento-big-stat">
+                        <span class="bento-big-num"><i data-lucide="package"></i> {{ number_format($totalProducts ?? 0) }}</span>
+                        <span class="bento-big-lbl">Products</span>
+                    </div>
+                    <div class="bento-big-stat">
+                        <span class="bento-big-num"><i data-lucide="boxes"></i> {{ number_format($totalStockUnits ?? 0) }}</span>
+                        <span class="bento-big-lbl">Units On Hand</span>
+                    </div>
+                    <div class="bento-big-stat">
+                        <span class="bento-big-num"><i data-lucide="alert-triangle"></i> {{ number_format(($lowStockProducts ?? 0) + ($outOfStockProducts ?? 0)) }}</span>
+                        <span class="bento-big-lbl">Need Restock</span>
+                    </div>
+                </div>
+            </section>
+
             @include('partials.action_queue', ['queue' => $actionQueue ?? null])
 
             <div class="inv-dash-grid">
@@ -699,7 +738,7 @@
                     <h2 class="section-title" style="margin-bottom: 0;">Your Workspace</h2>
 
                     <!-- CLICKABLE WORKSPACE CARDS -->
-                    <div class="cards" style="grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); margin-bottom: 0;">
+                    <div class="cards staff-workspace-grid" style="grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin-bottom: 0;">
 
                         <a href="{{ route('staff.products.index') }}" class="card">
                             <div class="card-icon"><i data-lucide="package" style="width: 24px; height: 24px;"></i></div>
@@ -729,31 +768,6 @@
                             <span class="card-action">Manage Settings →</span>
                         </a>
 
-                    </div>
-
-                    <!-- ACCOUNT STATUS -->
-                    <div class="status-section">
-                        <h2 class="section-title">Account Status</h2>
-
-                        <div class="status-row">
-                            <span class="status-label">Staff Name</span>
-                            <span class="status-badge">{{ auth()->user()->name }}</span>
-                        </div>
-
-                        <div class="status-row">
-                            <span class="status-label">Email</span>
-                            <span class="status-badge">{{ auth()->user()->email }}</span>
-                        </div>
-
-                        <div class="status-row">
-                            <span class="status-label">Account Role</span>
-                            <span class="status-badge">Staff</span>
-                        </div>
-
-                        <div class="status-row">
-                            <span class="status-label">Workspace</span>
-                            <span class="status-badge">Active</span>
-                        </div>
                     </div>
                 </div>
 
@@ -852,6 +866,36 @@
                             @empty
                                 <p style="font-size: 13px; color: var(--inv-text-muted); padding: 10px 0;">No inventory transactions recorded yet.</p>
                             @endforelse
+                        </div>
+                    </div>
+
+                    <!-- ACCOUNT STATUS -->
+                    <div class="inv-rail-card">
+                        <div class="inv-rail-header">
+                            <div>
+                                <h3>Account Status</h3>
+                                <p>Active staff profile details</p>
+                            </div>
+                        </div>
+
+                        <div class="status-row">
+                            <span class="status-label">Staff Name</span>
+                            <span class="status-badge">{{ auth()->user()->name }}</span>
+                        </div>
+
+                        <div class="status-row">
+                            <span class="status-label">Email</span>
+                            <span class="status-badge" style="word-break: break-all;">{{ auth()->user()->email }}</span>
+                        </div>
+
+                        <div class="status-row">
+                            <span class="status-label">Account Role</span>
+                            <span class="status-badge">Staff</span>
+                        </div>
+
+                        <div class="status-row" style="border-bottom: none; padding-bottom: 0;">
+                            <span class="status-label">Workspace</span>
+                            <span class="status-badge">Active</span>
                         </div>
                     </div>
                 </aside>

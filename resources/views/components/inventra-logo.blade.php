@@ -1,30 +1,29 @@
 @props([
-    'showTagline' => false,
+    'showTagline' => true,
     'size' => 'md',
 ])
 
 @php
-    $iconSize = $size === 'lg' ? 44 : ($size === 'sm' ? 28 : 36);
-    $fontSize = $size === 'lg' ? '22px' : ($size === 'sm' ? '15px' : '18px');
+    $imgHeight = $size === 'lg' ? 48 : ($size === 'sm' ? 28 : 38);
+    $taglineSize = $size === 'lg' ? '12.5px' : ($size === 'sm' ? '10px' : '11.5px');
 @endphp
 
-<div style="display:inline-flex; align-items:center; gap:10px; line-height:1.1;">
-    <svg width="{{ $iconSize }}" height="{{ $iconSize }}" viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" style="flex-shrink:0;">
-        <rect width="40" height="40" rx="10" fill="#0F172A"/>
-        <path d="M20 7L31 13.2V26.8L20 33L9 26.8V13.2L20 7Z" stroke="#2563EB" stroke-width="2.2" stroke-linejoin="round"/>
-        <path d="M9 13.2L20 19.5L31 13.2" stroke="#FFFFFF" stroke-width="2" stroke-linejoin="round"/>
-        <path d="M20 19.5V33" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round"/>
-        <rect x="23" y="21" width="5" height="2.4" rx="1.2" fill="#2563EB"/>
-        <rect x="23" y="25" width="5" height="2.4" rx="1.2" fill="#2563EB"/>
-    </svg>
-    <div style="display:flex; flex-direction:column;">
-        <span style="font-size:{{ $fontSize }}; font-weight:800; letter-spacing:0.1em; text-transform:uppercase; color:inherit;">
-            INVENTRA
+<div class="inv-official-logo-wrap" style="display:inline-flex; flex-direction:column; align-items:flex-start; gap:3px; line-height:1.1; background:transparent;">
+    <img
+        src="{{ asset('images/inventra-logo.png') }}"
+        alt="INVENTRA"
+        class="inv-logo-img inv-logo-light"
+        style="height:{{ $imgHeight }}px; width:auto; max-width:100%; object-fit:contain; display:block;"
+    >
+    <img
+        src="{{ asset('images/inventra-logo-dark.png') }}"
+        alt="INVENTRA"
+        class="inv-logo-img inv-logo-dark"
+        style="height:{{ $imgHeight }}px; width:auto; max-width:100%; object-fit:contain; display:none;"
+    >
+    @if($showTagline)
+        <span class="inv-logo-tagline" style="font-size:{{ $taglineSize }}; font-weight:600; color:#2563EB; letter-spacing:0.02em; white-space:nowrap;">
+            Smarter Inventory. Better Control.
         </span>
-        @if($showTagline)
-            <span style="font-size:11px; font-weight:600; color:#2563eb; letter-spacing:0.03em; margin-top:2px;">
-                Smarter Inventory. Better Control.
-            </span>
-        @endif
-    </div>
+    @endif
 </div>
