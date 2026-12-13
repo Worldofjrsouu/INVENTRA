@@ -6,19 +6,6 @@
     <title>INVENTRA — Gym Supplement Inventory Management System</title>
     <link rel="icon" type="image/png" href="{{ asset('images/inventra-logo.png') }}">
 
-    <script>
-        (function () {
-            const savedTheme = localStorage.getItem('gym_theme') || 'dark';
-            if (savedTheme === 'dark') {
-                document.documentElement.classList.add('dark');
-                document.documentElement.setAttribute('data-theme', 'dark');
-            } else {
-                document.documentElement.classList.remove('dark');
-                document.documentElement.setAttribute('data-theme', 'light');
-            }
-        })();
-    </script>
-
     <style>
         * {
             margin: 0;
@@ -28,44 +15,23 @@
         }
 
         :root {
-            --nf-bg: #F8FAFC;
-            --nf-surface: #FFFFFF;
-            --nf-surface-alt: #F1F5F9;
-            --nf-text: #0F172A;
-            --nf-text-muted: #475569;
-            --nf-border: rgba(15, 23, 42, 0.10);
-            --nf-blue: #2563EB;
-            --nf-blue-hover: #1D4ED8;
-            --nf-navy: #0F172A;
-            --nf-divider: #E2E8F0;
-        }
-
-        html.dark,
-        body.dark-mode {
             --nf-bg: #050811;
             --nf-surface: #0B1222;
             --nf-surface-alt: #0F172A;
             --nf-text: #FFFFFF;
             --nf-text-muted: #94A3B8;
             --nf-border: rgba(255, 255, 255, 0.10);
+            --nf-blue: #2563EB;
+            --nf-blue-hover: #1D4ED8;
+            --nf-navy: #0F172A;
             --nf-divider: rgba(255, 255, 255, 0.08);
         }
 
-        html.dark .inv-logo-light,
-        body.dark-mode .inv-logo-light {
+        .inv-logo-light {
             display: none !important;
         }
 
-        html.dark .inv-logo-dark,
-        body.dark-mode .inv-logo-dark {
-            display: block !important;
-        }
-
-        /* On hero overlay, always render the crisp white+blue transparent logo */
-        .nf-hero-wrap .inv-logo-light {
-            display: none !important;
-        }
-        .nf-hero-wrap .inv-logo-dark {
+        .inv-logo-dark {
             display: block !important;
         }
 
@@ -427,11 +393,6 @@
         </a>
 
         <div class="nf-top-actions">
-            <button type="button" class="nf-theme-btn" onclick="toggleLandingTheme()" id="landingThemeBtn" title="Switch White / Dark Mode">
-                <i data-lucide="sun" id="landingThemeIcon" style="width: 15px; height: 15px;"></i>
-                <span id="landingThemeText">White Mode</span>
-            </button>
-
             @if(auth()->check())
                 @php
                     $dashRoute = auth()->user()->role === 'procurement'
@@ -564,29 +525,8 @@
 
 <script src="https://unpkg.com/lucide@latest"></script>
 <script>
-    function applyLandingTheme(theme) {
-        const isDark = theme === 'dark';
-        document.documentElement.classList.toggle('dark', isDark);
-        document.body.classList.toggle('dark-mode', isDark);
-        document.documentElement.setAttribute('data-theme', isDark ? 'dark' : 'light');
-        localStorage.setItem('gym_theme', isDark ? 'dark' : 'light');
-
-        const txt = document.getElementById('landingThemeText');
-        const ico = document.getElementById('landingThemeIcon');
-        if (txt && ico) {
-            txt.textContent = isDark ? 'White Mode' : 'Dark Mode';
-            ico.setAttribute('data-lucide', isDark ? 'sun' : 'moon');
-        }
-        if (window.lucide) lucide.createIcons();
-    }
-
-    function toggleLandingTheme() {
-        const cur = localStorage.getItem('gym_theme') || 'dark';
-        applyLandingTheme(cur === 'dark' ? 'light' : 'dark');
-    }
-
     document.addEventListener('DOMContentLoaded', function () {
-        applyLandingTheme(localStorage.getItem('gym_theme') || 'dark');
+        if (window.lucide) lucide.createIcons();
     });
 </script>
 </body>

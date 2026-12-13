@@ -1069,7 +1069,7 @@
         input, select { font-size: 15px; }
         button, .btn { font-size: 14px; font-weight: 600; }
     </style>
-    <link rel="stylesheet" href="{{ asset('css/inventra-theme.css') }}?v=20261213-7">
+    <link rel="stylesheet" href="{{ asset('css/inventra-theme.css') }}?v=20261213-9">
 </head>
 
 <body>

@@ -1792,3 +1792,77 @@ html.dark .inv-pselect-option.is-selected {
     font-size: 13px;
     color: var(--inv-text-muted);
 }
+
+/* ==========================================================================
+   SYSTEM-WIDE ANTI-OVERFLOW & BADGE/TEXT WRAPPING (ADMIN, STAFF, PROCUREMENT)
+   ========================================================================== */
+.card,
+.section,
+.panel,
+.status-section,
+.table-card,
+.table-container,
+.filter-section,
+.filter-card,
+.chart-card,
+.inv-panel,
+.inv-rail-card,
+.inv-kpi-card,
+.bento-hero,
+.bento-dark-queue {
+    max-width: 100% !important;
+    min-width: 0 !important;
+    box-sizing: border-box !important;
+}
+
+.section-header,
+.panel-header,
+.inv-panel-header,
+.inv-rail-header,
+.card-top,
+.status-row {
+    max-width: 100% !important;
+    min-width: 0 !important;
+    flex-wrap: wrap !important;
+}
+
+.card h1, .card h2, .card h3, .card p,
+.section h1, .section h2, .section h3, .section p,
+.panel h1, .panel h2, .panel h3, .panel p,
+.status-section h2, .status-section p {
+    max-width: 100%;
+    overflow-wrap: anywhere;
+    word-break: break-word;
+}
+
+.badge,
+.status,
+.status-badge,
+.stock-badge,
+.category-badge,
+.sales-badge,
+.section-badge,
+.dup-badge,
+.notif-pill,
+.pill,
+span[style*="border-radius: 20px"],
+span[style*="border-radius:20px"],
+span[style*="border-radius: 999px"],
+span[style*="border-radius:999px"] {
+    max-width: 100% !important;
+    white-space: normal !important;
+    overflow-wrap: anywhere !important;
+    word-break: break-word !important;
+    line-height: 1.35 !important;
+    height: auto !important;
+    box-sizing: border-box !important;
+}
+
+.table-wrapper,
+.table-container,
+div[style*="overflow-x: auto"],
+div[style*="overflow-x:auto"] {
+    max-width: 100% !important;
+    overflow-x: auto !important;
+    -webkit-overflow-scrolling: touch;
+}

@@ -6,19 +6,6 @@
     <title>Sign In | INVENTRA</title>
     <link rel="icon" type="image/png" href="{{ asset('images/inventra-logo.png') }}">
 
-    <script>
-        (function () {
-            const savedTheme = localStorage.getItem('gym_theme') || 'dark';
-            if (savedTheme === 'dark') {
-                document.documentElement.classList.add('dark');
-                document.documentElement.setAttribute('data-theme', 'dark');
-            } else {
-                document.documentElement.classList.remove('dark');
-                document.documentElement.setAttribute('data-theme', 'light');
-            }
-        })();
-    </script>
-
     <style>
         * {
             margin: 0;
@@ -28,46 +15,28 @@
         }
 
         :root {
-            --bg: #EEF3FB;
-            --surface: rgba(255, 255, 255, 0.94);
-            --surface-subtle: #F4F7FC;
+            --bg: #080E1E;
+            --surface: rgba(17, 27, 50, 0.88);
+            --surface-subtle: rgba(255, 255, 255, 0.06);
             --primary: #2563EB;
             --primary-hover: #1D4ED8;
-            --primary-soft: rgba(37, 99, 235, 0.12);
-            --text-heading: #0F172A;
-            --text-body: #334155;
-            --text-muted: #64748B;
-            --input-bg: #F8FAFD;
-            --input-border: #D6E0EE;
-            --input-text: #0F172A;
-            --card-border: rgba(15, 23, 42, 0.10);
-            --card-shadow: 0 22px 54px rgba(15, 23, 42, 0.08);
-            --divider: #E6EDF6;
-        }
-
-        html.dark, body.dark-mode {
-            --bg: #080E1E;
-            --surface: rgba(17, 27, 50, 0.84);
-            --surface-subtle: rgba(255, 255, 255, 0.06);
             --primary-soft: rgba(59, 130, 246, 0.18);
             --text-heading: #F8FAFC;
             --text-body: #E2E8F0;
             --text-muted: #94A3B8;
-            --input-bg: rgba(11, 18, 36, 0.85);
+            --input-bg: rgba(11, 18, 36, 0.88);
             --input-border: rgba(148, 163, 184, 0.24);
             --input-text: #F8FAFC;
-            --card-border: rgba(96, 165, 250, 0.24);
+            --card-border: rgba(96, 165, 250, 0.22);
             --card-shadow: 0 26px 64px rgba(0, 0, 0, 0.55);
             --divider: rgba(148, 163, 184, 0.16);
         }
 
-        html.dark .inv-logo-light,
-        body.dark-mode .inv-logo-light {
+        .inv-logo-light {
             display: none !important;
         }
 
-        html.dark .inv-logo-dark,
-        body.dark-mode .inv-logo-dark {
+        .inv-logo-dark {
             display: block !important;
         }
 
@@ -76,19 +45,12 @@
             display: flex;
             flex-direction: column;
             background:
-                radial-gradient(circle at 82% 14%, rgba(37, 99, 235, 0.16) 0%, transparent 42%),
-                var(--bg);
+                radial-gradient(circle at 82% 16%, rgba(37, 99, 235, 0.28) 0%, transparent 42%),
+                radial-gradient(circle at 18% 78%, rgba(37, 99, 235, 0.18) 0%, transparent 46%),
+                linear-gradient(150deg, #070C1A 0%, #0D162C 52%, #080E1E 100%);
             color: var(--text-body);
             font-size: 15.5px;
             -webkit-font-smoothing: antialiased;
-        }
-
-        html.dark body,
-        body.dark-mode {
-            background:
-                radial-gradient(circle at 82% 16%, rgba(37, 99, 235, 0.34) 0%, transparent 42%),
-                radial-gradient(circle at 18% 78%, rgba(37, 99, 235, 0.20) 0%, transparent 46%),
-                linear-gradient(150deg, #070C1A 0%, #0D162C 52%, #080E1E 100%);
         }
 
         .auth-topbar {
@@ -396,11 +358,6 @@
             <i data-lucide="arrow-left" style="width: 15px; height: 15px;"></i>
             <span>Back to home</span>
         </a>
-
-        <button type="button" class="auth-theme-btn" onclick="toggleAuthTheme()" id="authThemeBtn" title="Switch White / Dark Mode">
-            <i data-lucide="moon" id="authThemeIcon" style="width: 15px; height: 15px;"></i>
-            <span id="authThemeText">Dark Mode</span>
-        </button>
     </div>
 </header>
 
@@ -501,27 +458,6 @@
 
 <script src="https://unpkg.com/lucide@latest"></script>
 <script>
-    function applyAuthTheme(theme) {
-        const isDark = theme === 'dark';
-        document.documentElement.classList.toggle('dark', isDark);
-        document.body.classList.toggle('dark-mode', isDark);
-        document.documentElement.setAttribute('data-theme', isDark ? 'dark' : 'light');
-        localStorage.setItem('gym_theme', isDark ? 'dark' : 'light');
-
-        const themeText = document.getElementById('authThemeText');
-        const themeIcon = document.getElementById('authThemeIcon');
-        if (themeText && themeIcon) {
-            themeText.textContent = isDark ? 'White Mode' : 'Dark Mode';
-            themeIcon.setAttribute('data-lucide', isDark ? 'sun' : 'moon');
-        }
-        if (window.lucide) lucide.createIcons();
-    }
-
-    function toggleAuthTheme() {
-        const current = localStorage.getItem('gym_theme') || 'dark';
-        applyAuthTheme(current === 'dark' ? 'light' : 'dark');
-    }
-
     function togglePasswordVisibility(inputId, btn) {
         const input = document.getElementById(inputId);
         if (!input) return;
@@ -535,7 +471,7 @@
     }
 
     document.addEventListener('DOMContentLoaded', function () {
-        applyAuthTheme(localStorage.getItem('gym_theme') || 'dark');
+        if (window.lucide) lucide.createIcons();
 
         const loginForm = document.getElementById('loginForm');
         const submitBtn = document.getElementById('loginSubmitBtn');
