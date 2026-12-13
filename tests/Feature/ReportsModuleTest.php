@@ -86,10 +86,8 @@ class ReportsModuleTest extends TestCase
                 $table->foreignId('product_id')->constrained('products')->restrictOnDelete();
                 $table->foreignId('user_id')->nullable()->constrained('users')->nullOnDelete();
                 $table->foreignId('supplier_id')->nullable()->constrained('suppliers')->nullOnDelete();
-                $table->string('transaction_type', 20);
+                $table->enum('transaction_type', ['stock_in', 'stock_out']);
                 $table->integer('quantity');
-                $table->unsignedInteger('quantity_before')->nullable();
-                $table->unsignedInteger('quantity_after')->nullable();
                 $table->string('remarks')->nullable();
                 $table->timestamps();
             });
@@ -271,16 +269,17 @@ class ReportsModuleTest extends TestCase
         $this->assertGreaterThanOrEqual(2, count($lines));
 
         $headers = str_getcsv($lines[0]);
-        $this->assertCount(10, $headers);
+        $this->assertCount(9, $headers);
         $this->assertNotContains('Selling Price', $headers);
-        $this->assertSame('Expiration Date', $headers[8]);
-        $this->assertSame('Stock Status', $headers[9]);
+        $this->assertNotContains('Purchase Price', $headers);
+        $this->assertSame('Expiration Date', $headers[7]);
+        $this->assertSame('Stock Status', $headers[8]);
 
         for ($i = 1; $i < count($lines); $i++) {
             $row = str_getcsv($lines[$i]);
             $this->assertCount(count($headers), $row);
-            $this->assertStringStartsWith($expiry, $row[8]);
-            $this->assertSame('In Stock', $row[9]);
+            $this->assertStringStartsWith($expiry, $row[7]);
+            $this->assertSame('In Stock', $row[8]);
         }
     }
 
@@ -430,9 +429,9 @@ class ReportsModuleTest extends TestCase
         $proteinResponse->assertOk()
             ->assertViewHas('totalProducts', 3)
             ->assertViewHas('totalStockUnits', 24)
-            ->assertViewHas('totalInventoryCost', 2200.0)
+            ->assertViewMissing('totalInventoryCost')
             ->assertViewMissing('totalRetailValue')
-            ->assertDontSee('Retail Value (On-Hand)')
+            ->assertViewHas('expiringSoonCount', 0)
             ->assertViewHas('inStockCount', 1)
             ->assertViewHas('lowStockCount', 1)
             ->assertViewHas('outOfStockCount', 1)
@@ -456,9 +455,9 @@ class ReportsModuleTest extends TestCase
         $allResponse->assertOk()
             ->assertViewHas('totalProducts', 4)
             ->assertViewHas('totalStockUnits', 34)
-            ->assertViewHas('totalInventoryCost', 4200.0)
+            ->assertViewMissing('totalInventoryCost')
             ->assertViewMissing('totalRetailValue')
-            ->assertDontSee('Retail Value (On-Hand)')
+            ->assertViewHas('expiringSoonCount', 1)
             ->assertViewHas('inStockCount', 2)
             ->assertViewHas('lowStockCount', 1)
             ->assertViewHas('outOfStockCount', 1)

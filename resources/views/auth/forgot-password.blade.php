@@ -346,7 +346,7 @@
 </div>
 
 <!-- Lucide Icons -->
-<script src="https://unpkg.com/lucide@latest"></script>
+<script src="{{ asset('js/lucide.min.js') }}"></script>
 <script>
     function applyAuthTheme(theme) {
         const isDark = theme === 'dark';

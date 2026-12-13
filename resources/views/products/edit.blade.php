@@ -73,16 +73,6 @@
 
             <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 18px;">
                 <div>
-                    <label style="display: block; font-size: 15px; font-weight: 700; color: var(--text-dark); margin-bottom: 6px;">Purchase Price (₱) *</label>
-                    <input type="number" name="purchase_price" step="0.01" min="0" value="{{ old('purchase_price', $product->purchase_price) }}" required style="width: 100%; padding: 11px 14px; border: 1px solid var(--border); border-radius: 8px; font-size: 16px; box-sizing: border-box; background: var(--input-bg); color: var(--text-dark);">
-                </div>
-
-                <div>
-                </div>
-            </div>
-
-            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 18px;">
-                <div>
                     <label style="display: block; font-size: 15px; font-weight: 700; color: var(--text-dark); margin-bottom: 6px;">Current Stock Quantity (Read-Only)</label>
                     <input type="number" value="{{ $product->stock_quantity }}" readonly aria-readonly="true" style="width: 100%; padding: 11px 14px; border: 1px solid var(--border); border-radius: 8px; font-size: 16px; box-sizing: border-box; background: var(--background); color: var(--text-muted); cursor: not-allowed;">
                     <small style="color: var(--text-muted); font-size: 12px; margin-top: 4px; display: block;">

@@ -749,10 +749,6 @@
             <button type="button" onclick="openAdjustModal()" class="theme-btn" style="background: #d97706; color: white; border-color: #b45309; font-weight: 700;">
                 <span>&#8644;</span> Adjust Stock
             </button>
-
-            <a href="{{ route('inventory.reviews.index') }}" class="theme-btn" style="background: #2563eb; color: white; border-color: #1d4ed8; font-weight: 700; text-decoration: none;">
-                Weekly Reviews
-            </a>
         </div>
     </div>
 
@@ -870,7 +866,6 @@
                         <th>Supplier</th>
                         <th>Total Stock</th>
                         <th>Threshold</th>
-                        <th>Stock Value</th>
                         <th>Nearest Expiry</th>
                         <th>Status</th>
                     </tr>
@@ -897,8 +892,6 @@
                                 $status = 'In Stock';
                                 $statusClass = 'status-in';
                             }
-
-                            $stockValue = $item->total_stock * $item->purchase_price;
 
                             $daysUntilExpiry = null;
                             if ($item->nearest_expiry && !$isExpired) {
@@ -939,14 +932,6 @@
                             </td>
 
                             <td>
-                                ₱{{ number_format($item->purchase_price, 2) }}
-                            </td>
-
-                            <td>
-                                <strong>₱{{ number_format($stockValue, 2) }}</strong>
-                            </td>
-
-                            <td>
                                 @if ($item->nearest_expiry)
                                     {{ \Carbon\Carbon::parse($item->nearest_expiry)->format('M d, Y') }}
                                     @if ($isExpired)
@@ -969,7 +954,7 @@
                     @empty
 
                         <tr>
-                            <td colspan="11" class="empty">
+                            <td colspan="9" class="empty">
                                 No products found in inventory. Add products first.
                             </td>
                         </tr>
@@ -983,10 +968,7 @@
                         <tr>
                             <td colspan="5" style="text-align: right;">Totals:</td>
                             <td>{{ number_format($totalUnits) }} units</td>
-                            <td></td>
-                            <td></td>
-                            <td><strong>₱{{ number_format($totalStockValue, 2) }}</strong></td>
-                            <td colspan="2"></td>
+                            <td colspan="3"></td>
                         </tr>
                     </tfoot>
                 @endif
@@ -1023,7 +1005,6 @@
                 <option value="all" {{ ($txFilters['tx_type'] ?? 'all') === 'all' ? 'selected' : '' }}>All Types</option>
                 <option value="stock_in" {{ ($txFilters['tx_type'] ?? '') === 'stock_in' ? 'selected' : '' }}>Stock In</option>
                 <option value="stock_out" {{ ($txFilters['tx_type'] ?? '') === 'stock_out' ? 'selected' : '' }}>Stock Out</option>
-                <option value="adjustment" {{ ($txFilters['tx_type'] ?? '') === 'adjustment' ? 'selected' : '' }}>Adjustment</option>
             </select>
             <select name="tx_user" style="padding:9px 12px; border:1px solid var(--border); border-radius:8px; background:var(--input-bg); color:var(--text-dark);">
                 <option value="">All Users</option>
@@ -1063,20 +1044,12 @@
                             <td>
                                 @if($tx->transaction_type === 'stock_in')
                                     <span class="status status-in">+ Stock In</span>
-                                @elseif($tx->transaction_type === 'adjustment')
-                                    <span class="status" style="background: rgba(217, 119, 6, 0.16); color: #d97706;">± Adjustment</span>
                                 @else
                                     <span class="status status-out">- Stock Out</span>
                                 @endif
                             </td>
                             <td class="stock-number">
-                                @if($tx->transaction_type === 'adjustment' && $tx->quantity_before !== null && $tx->quantity_after !== null)
-                                    @php $delta = $tx->signedDelta(); @endphp
-                                    {{ $delta >= 0 ? '+' : '' }}{{ number_format($delta) }} units
-                                    <span style="font-size: 11px; color: var(--text-muted); display: block;">({{ $tx->quantity_before }} → {{ $tx->quantity_after }})</span>
-                                @else
-                                    {{ number_format($tx->quantity) }} units
-                                @endif
+                                {{ number_format($tx->quantity) }} units
                             </td>
                             <td>
                                 {{ $tx->user->name ?? 'System' }}
@@ -1231,7 +1204,7 @@
 
         rows.forEach(function (row) {
             const rowText = row.innerText.toLowerCase();
-            const statusCell = row.cells[10];
+            const statusCell = row.querySelector('.status');
 
             if (!statusCell) {
                 row.style.display = 'none';
@@ -1340,7 +1313,7 @@
 </div>
 
     <!-- Lucide Icons & Theme Script -->
-    <script src="https://unpkg.com/lucide@latest"></script>
+    <script src="{{ asset('js/lucide.min.js') }}"></script>
     <script>
         function applyAppTheme(theme) {
             const isDark = theme === 'dark';

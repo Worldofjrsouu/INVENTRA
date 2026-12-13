@@ -54,9 +54,9 @@
             <div class="inv-kpi-sub">{{ number_format($totalStockUnits) }} units on hand</div>
         </div>
         <div class="inv-kpi-card is-navy">
-            <div class="inv-kpi-label">Inventory Cost Value</div>
-            <div class="inv-kpi-value" style="font-size: 24px;">₱{{ number_format($totalInventoryCost, 2) }}</div>
-            <div class="inv-kpi-sub">Acquisition cost valuation</div>
+            <div class="inv-kpi-label">Expiring Soon (60 Days)</div>
+            <div class="inv-kpi-value" style="font-size: 24px; color: {{ ($expiringSoonCount ?? 0) > 0 ? '#d97706' : '#16a34a' }};">{{ number_format($expiringSoonCount ?? 0) }}</div>
+            <div class="inv-kpi-sub">Active supplements with stock</div>
         </div>
         <div class="inv-kpi-card is-amber">
             <div class="inv-kpi-label">Low / Out of Stock</div>
@@ -81,7 +81,6 @@
                             <th style="padding: 10px;">Category</th>
                             <th style="padding: 10px;">Items</th>
                             <th style="padding: 10px;">Units</th>
-                            <th style="padding: 10px;">Cost Value</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -90,10 +89,9 @@
                                 <td style="padding: 10px; font-weight: 700;">{{ $cat->category }}</td>
                                 <td style="padding: 10px;">{{ number_format($cat->count) }}</td>
                                 <td style="padding: 10px;">{{ number_format($cat->total_units) }}</td>
-                                <td style="padding: 10px;">₱{{ number_format($cat->total_value, 2) }}</td>
                             </tr>
                         @empty
-                            <tr><td colspan="4" style="padding: 18px; text-align: center; color: var(--text-muted);">No category data.</td></tr>
+                            <tr><td colspan="3" style="padding: 18px; text-align: center; color: var(--text-muted);">No category data.</td></tr>
                         @endforelse
                     </tbody>
                 </table>
@@ -139,7 +137,6 @@
                         <th style="padding: 11px 12px;">Supplier</th>
                         <th style="padding: 11px 12px;">Stock</th>
                         <th style="padding: 11px 12px;">Threshold</th>
-                        <th style="padding: 11px 12px;">Purchase Price</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -150,10 +147,9 @@
                             <td style="padding: 11px 12px;">{{ $item->supplier?->supplier_name ?? 'Unassigned' }}</td>
                             <td style="padding: 11px 12px; font-weight: 700; color: {{ $item->stock_quantity <= 0 ? '#dc2626' : '#b45309' }};">{{ $item->stock_quantity }}</td>
                             <td style="padding: 11px 12px; color: var(--text-muted);">{{ $item->low_stock_threshold ?? '—' }}</td>
-                            <td style="padding: 11px 12px;">₱{{ number_format($item->purchase_price ?? 0, 2) }}</td>
                         </tr>
                     @empty
-                        <tr><td colspan="6" style="padding: 20px; text-align: center; color: var(--text-muted);">No supplements currently require replenishment.</td></tr>
+                        <tr><td colspan="5" style="padding: 20px; text-align: center; color: var(--text-muted);">No supplements currently require replenishment.</td></tr>
                     @endforelse
                 </tbody>
             </table>

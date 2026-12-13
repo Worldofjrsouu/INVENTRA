@@ -54,7 +54,7 @@
             background:
                 linear-gradient(180deg, rgba(5, 8, 17, 0.88) 0%, rgba(5, 8, 17, 0.48) 46%, rgba(5, 8, 17, 0.96) 94%, #050811 100%),
                 radial-gradient(circle at 50% 35%, rgba(37, 99, 235, 0.24) 0%, transparent 62%),
-                url('https://images.unsplash.com/photo-1534438327276-14e5300c3a48?auto=format&fit=crop&w=1800&q=80') center/cover no-repeat;
+                url('{{ asset('images/landing-hero.jpg') }}') center/cover no-repeat;
             color: #FFFFFF;
             border-bottom: 6px solid rgba(37, 99, 235, 0.35);
         }
@@ -62,7 +62,7 @@
         html:not(.dark) .nf-hero-wrap {
             background:
                 linear-gradient(180deg, rgba(15, 23, 42, 0.86) 0%, rgba(15, 23, 42, 0.56) 50%, rgba(15, 23, 42, 0.92) 100%),
-                url('https://images.unsplash.com/photo-1534438327276-14e5300c3a48?auto=format&fit=crop&w=1800&q=80') center/cover no-repeat;
+                url('{{ asset('images/landing-hero.jpg') }}') center/cover no-repeat;
         }
 
         .nf-topbar {
@@ -518,19 +518,19 @@
                         'name' => 'Gold Standard 100% Whey Protein',
                         'brand' => 'Optimum Nutrition',
                         'category_name' => 'Protein',
-                        'image_url' => 'https://images.unsplash.com/photo-1593095948071-474c5cc2989d?auto=format&fit=crop&w=900&q=80',
+                        'image_url' => asset('images/landing-whey.jpg'),
                     ],
                     (object) [
                         'name' => 'Micronized Creatine Monohydrate',
                         'brand' => 'Performance Series',
                         'category_name' => 'Creatine',
-                        'image_url' => 'https://images.unsplash.com/photo-1579722821273-0f6c7d44362f?auto=format&fit=crop&w=900&q=80',
+                        'image_url' => asset('images/landing-creatine.jpg'),
                     ],
                     (object) [
                         'name' => 'Pre-Workout Energy Formula',
                         'brand' => 'Pro Strength Lab',
                         'category_name' => 'Pre-Workout',
-                        'image_url' => 'https://images.unsplash.com/photo-1517836357463-d25dfeac3438?auto=format&fit=crop&w=900&q=80',
+                        'image_url' => asset('images/landing-preworkout.jpg'),
                     ],
                 ]);
         @endphp
@@ -540,7 +540,7 @@
                 @php
                     $imgSrc = !empty($item->image)
                         ? asset('storage/' . $item->image)
-                        : ($item->image_url ?? 'https://images.unsplash.com/photo-1593095948071-474c5cc2989d?auto=format&fit=crop&w=900&q=80');
+                        : ($item->image_url ?? asset('images/landing-whey.jpg'));
                     $catLabel = $item->category->name ?? $item->category_name ?? 'Supplement';
                 @endphp
                 <article class="nf-poster">
@@ -581,7 +581,7 @@
     <span>Gym Supplement Inventory Management System</span>
 </footer>
 
-<script src="https://unpkg.com/lucide@latest"></script>
+<script src="{{ asset('js/lucide.min.js') }}"></script>
 <script>
     document.addEventListener('DOMContentLoaded', function () {
         if (window.lucide) lucide.createIcons();

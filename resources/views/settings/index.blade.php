@@ -67,12 +67,6 @@
                     <label for="contact_number" style="display: block; font-size: 15px; font-weight: 700; color: var(--text-dark); margin-bottom: 8px;">Contact Number</label>
                     <input type="text" id="contact_number" name="contact_number" value="{{ old('contact_number', $settings->contact_number ?? '') }}" style="width: 100%; padding: 12px 14px; border: 1px solid var(--border); border-radius: 8px; font-size: 16px; box-sizing: border-box; background: var(--input-bg); color: var(--text-dark);">
                 </div>
-
-                <div>
-                    <label for="expiration_alert_days" style="display: block; font-size: 15px; font-weight: 700; color: var(--text-dark); margin-bottom: 8px;">Expiration Alert Window (Days)</label>
-                    <input type="number" id="expiration_alert_days" name="expiration_alert_days" min="1" max="365" value="{{ old('expiration_alert_days', $settings->expiration_alert_days ?? 60) }}" required style="width: 100%; padding: 12px 14px; border: 1px solid var(--border); border-radius: 8px; font-size: 16px; box-sizing: border-box; background: var(--input-bg); color: var(--text-dark);">
-                    <span style="display: block; font-size: 12px; color: var(--text-muted); margin-top: 4px;">Products expiring within 1–365 days trigger Expiring Soon alerts (default: 60 days).</span>
-                </div>
             </div>
 
             <div style="margin-bottom: 20px;">

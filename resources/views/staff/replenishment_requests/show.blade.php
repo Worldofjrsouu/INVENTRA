@@ -25,9 +25,10 @@
             </div>
             @php
                 $sColors = match($replenishmentRequest->status) {
-                    'approved' => 'background:#dcfce7;color:#15803d;',
-                    'rejected' => 'background:#fee2e2;color:#dc2626;',
-                    default    => 'background:#fef3c7;color:#b45309;',
+                    'approved'            => 'background:#dcfce7;color:#15803d;',
+                    'rejected'            => 'background:#fee2e2;color:#dc2626;',
+                    'pending_procurement' => 'background:#eff6ff;color:#2563eb;',
+                    default               => 'background:#fef3c7;color:#b45309;',
                 };
             @endphp
             <span style="padding: 6px 14px; border-radius: 999px; font-size: 13px; font-weight: 700; {{ $sColors }}">
@@ -58,9 +59,35 @@
             </div>
         </div>
 
-        @if(!$replenishmentRequest->isPending())
+        @if($replenishmentRequest->prepared_at || $replenishmentRequest->proposed_supplier_id)
+            <div style="padding: 16px; border-radius: 10px; border: 1px solid var(--border); background: var(--background); margin-bottom: 16px;">
+                <div style="font-size: 13px; font-weight: 700; color: var(--text-dark); margin-bottom: 6px;">Procurement Proposal</div>
+                <div style="font-size: 13px; color: var(--text-muted); margin-bottom: 8px;">
+                    Prepared by <strong>{{ $replenishmentRequest->preparer?->name ?? 'Procurement Officer' }}</strong>
+                    @if($replenishmentRequest->prepared_at)
+                        on {{ $replenishmentRequest->prepared_at->format('M d, Y h:i A') }}
+                    @endif
+                </div>
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; font-size: 13.5px; color: var(--text-dark); margin-bottom: 8px;">
+                    <div><strong>Proposed Supplier:</strong> {{ $replenishmentRequest->proposedSupplier?->supplier_name ?? '—' }}</div>
+                    <div><strong>Proposed Qty:</strong> {{ $replenishmentRequest->approvedQuantity() }} units</div>
+                    <div><strong>Expected Delivery:</strong> {{ $replenishmentRequest->proposed_delivery_date?->format('M d, Y') ?? '—' }}</div>
+                </div>
+                @if($replenishmentRequest->procurement_notes)
+                    <div style="font-size: 13.5px; color: var(--text-dark);">
+                        <strong>Procurement Remarks:</strong> {{ $replenishmentRequest->procurement_notes }}
+                    </div>
+                @endif
+            </div>
+        @elseif($replenishmentRequest->isPendingProcurement())
+            <div style="padding: 14px 16px; border-radius: 10px; border: 1px solid #bfdbfe; background: #eff6ff; color: #1e40af; font-size: 13.5px; font-weight: 600;">
+                This request is currently in the Procurement Officer review queue for supplier selection and proposal preparation before Admin approval.
+            </div>
+        @endif
+
+        @if($replenishmentRequest->isApproved() || $replenishmentRequest->isRejected())
             <div style="padding: 16px; border-radius: 10px; border: 1px solid var(--border); background: var(--background);">
-                <div style="font-size: 13px; font-weight: 700; color: var(--text-dark); margin-bottom: 6px;">Admin Review Decision</div>
+                <div style="font-size: 13px; font-weight: 700; color: var(--text-dark); margin-bottom: 6px;">Admin Final Decision</div>
                 <div style="font-size: 13px; color: var(--text-muted); margin-bottom: 8px;">
                     Reviewed by <strong>{{ $replenishmentRequest->reviewer?->name ?? 'Administrator' }}</strong>
                     on {{ $replenishmentRequest->reviewed_at?->format('M d, Y h:i A') ?? '—' }}

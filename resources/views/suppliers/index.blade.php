@@ -649,7 +649,10 @@
                 </div>
             </div>
 
-            <div class="header-buttons">
+            <div class="header-buttons" style="display:flex; gap:10px; flex-wrap:wrap; align-items:center;">
+                <a href="{{ route('admin.supplier-recommendations.index') }}" class="btn" style="background: var(--white); color: var(--text-dark); border: 1px solid var(--border); text-decoration: none;">
+                    Recommendations ({{ $pendingRecommendationsCount ?? 0 }})
+                </a>
                 <a href="{{ route('suppliers.create') }}" class="btn btn-primary">
                     + Add Supplier
                 </a>
@@ -864,7 +867,7 @@
     </script>
 
     <!-- Lucide Icons & Theme Script -->
-    <script src="https://unpkg.com/lucide@latest"></script>
+    <script src="{{ asset('js/lucide.min.js') }}"></script>
     <script>
         function applyAppTheme(theme) {
             const isDark = theme === 'dark';

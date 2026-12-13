@@ -163,11 +163,22 @@ class DashboardActionQueuesTest extends TestCase
             ->assertSee('Procurement Action Queue')
             ->assertDontSee('Pending Approvals');
 
+        $this->assertSame(0, $this->queueCount($response, 'Pending Proposal Review'));
         $this->assertSame(1, $this->queueCount($response, 'Awaiting Coordination'));
         $this->assertSame(4, $this->queueCount($response, 'Awaiting Supplier Updates'));
         $this->assertSame(3, $this->queueCount($response, 'Overdue Deliveries'));
         $this->assertSame(1, $this->queueCount($response, 'Open Discrepancies'));
         $this->assertSame(1, $this->queueCount($response, 'Partially Fulfilled'));
+
+        // Creating a Staff-submitted pending_procurement request increments Procurement's Pending Proposal Review queue
+        // without inflating Admin's Pending Approvals queue.
+        $this->request(['status' => ReplenishmentRequest::STATUS_PENDING_PROCUREMENT]);
+
+        $procAfter = $this->actingAs($this->procurement)->get(route('procurement.dashboard'))->assertOk();
+        $this->assertSame(1, $this->queueCount($procAfter, 'Pending Proposal Review'));
+
+        $adminAfter = $this->actingAs($this->admin)->get(route('dashboard'))->assertOk();
+        $this->assertSame(2, $this->queueCount($adminAfter, 'Pending Approvals'));
     }
 
     public function test_cross_role_dashboard_access_is_still_blocked(): void

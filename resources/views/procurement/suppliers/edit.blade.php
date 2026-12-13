@@ -31,9 +31,10 @@
             @method('PUT')
 
             <div style="margin-bottom: 16px;">
-                <label for="supplier_name" style="display: block; font-weight: 700; color: var(--text-dark); margin-bottom: 6px;">Supplier Name *</label>
-                <input type="text" id="supplier_name" name="supplier_name" value="{{ old('supplier_name', $supplier->supplier_name) }}" required
-                    style="width: 100%; padding: 11px 14px; border: 1px solid var(--border); border-radius: 8px; background: var(--input-bg); color: var(--text-dark);">
+                <label style="display: block; font-weight: 700; color: var(--text-dark); margin-bottom: 6px;">Supplier Name (Official Identity — Admin Only)</label>
+                <input type="text" value="{{ $supplier->supplier_name }}" disabled readonly
+                    style="width: 100%; padding: 11px 14px; border: 1px solid var(--border); border-radius: 8px; background: var(--background); color: var(--text-muted); cursor: not-allowed;">
+                <small style="display: block; margin-top: 5px; font-size: 12px; color: var(--text-muted);">Only an Administrator can modify supplier identity or archive/restore supplier records.</small>
             </div>
 
             <div style="margin-bottom: 16px;">

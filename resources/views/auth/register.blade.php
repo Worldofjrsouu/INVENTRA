@@ -586,7 +586,7 @@
     </div>
 </main>
 
-<script src="https://unpkg.com/lucide@latest"></script>
+<script src="{{ asset('js/lucide.min.js') }}"></script>
 <script>
     function togglePasswordVisibility(inputId, btn) {
         const input = document.getElementById(inputId);

@@ -41,10 +41,17 @@ class DashboardQueueService
             : 0;
     }
 
+    public function pendingProcurementReviewCount(): int
+    {
+        return $this->requestsReady()
+            ? ReplenishmentRequest::where('status', ReplenishmentRequest::STATUS_PENDING_PROCUREMENT)->count()
+            : 0;
+    }
+
     public function pendingRequestCount(): int
     {
         return $this->requestsReady()
-            ? ReplenishmentRequest::where('status', ReplenishmentRequest::STATUS_PENDING)->count()
+            ? ReplenishmentRequest::whereIn('status', ReplenishmentRequest::ADMIN_REVIEWABLE_STATUSES)->count()
             : 0;
     }
 
@@ -55,12 +62,20 @@ class DashboardQueueService
             return 0;
         }
 
+        $hasProposed = Schema::hasColumn('replenishment_requests', 'proposed_quantity');
+        $targetExpr = $hasProposed
+            ? 'COALESCE(r.proposed_quantity, r.quantity)'
+            : 'r.quantity';
+        $groupByCols = $hasProposed
+            ? ['r.id', 'r.quantity', 'r.proposed_quantity']
+            : ['r.id', 'r.quantity'];
+
         return DB::table('replenishment_requests as r')
             ->join('supplier_deliveries as d', 'd.replenishment_request_id', '=', 'r.id')
             ->where('r.status', ReplenishmentRequest::STATUS_APPROVED)
             ->whereIn('d.status', SupplierDelivery::COMPLETED_STATUSES)
-            ->groupBy('r.id', 'r.quantity')
-            ->havingRaw('SUM(d.actual_received_quantity) > 0 AND SUM(d.actual_received_quantity) < r.quantity')
+            ->groupBy($groupByCols)
+            ->havingRaw("SUM(d.actual_received_quantity) > 0 AND SUM(d.actual_received_quantity) < {$targetExpr}")
             ->select('r.id')
             ->get()
             ->count();
@@ -78,10 +93,13 @@ class DashboardQueueService
         }
 
         $completed = "'" . implode("','", SupplierDelivery::COMPLETED_STATUSES) . "'";
+        $targetExpr = Schema::hasColumn('replenishment_requests', 'proposed_quantity')
+            ? 'COALESCE(replenishment_requests.proposed_quantity, replenishment_requests.quantity)'
+            : 'replenishment_requests.quantity';
 
         return (int) ReplenishmentRequest::where('status', ReplenishmentRequest::STATUS_APPROVED)
             ->whereRaw(
-                "quantity > COALESCE((SELECT SUM(d.actual_received_quantity) FROM supplier_deliveries d WHERE d.replenishment_request_id = replenishment_requests.id AND d.status IN ({$completed})), 0)"
+                "{$targetExpr} > COALESCE((SELECT SUM(d.actual_received_quantity) FROM supplier_deliveries d WHERE d.replenishment_request_id = replenishment_requests.id AND d.status IN ({$completed})), 0)"
                 . " + COALESCE((SELECT SUM(d2.expected_quantity) FROM supplier_deliveries d2 WHERE d2.replenishment_request_id = replenishment_requests.id AND d2.status NOT IN ({$completed})), 0)"
             )
             ->count();
@@ -94,7 +112,7 @@ class DashboardQueueService
         return [
             'title' => 'Admin Action Queue',
             'items' => [
-                $this->item('Pending Approvals', $this->pendingRequestCount(), 'urgent', 'clipboard-check', 'Replenishment requests awaiting your decision', route('admin.replenishment-requests.index', ['status' => 'pending'])),
+                $this->item('Pending Approvals', $this->pendingRequestCount(), 'urgent', 'clipboard-check', 'Procurement proposals awaiting final Admin approval', route('admin.replenishment-requests.index', ['status' => 'pending_admin'])),
                 $this->item('Open Discrepancies', $this->openDiscrepancyCount(), 'urgent', 'alert-octagon', 'Delivery discrepancies awaiting resolution', route('admin.deliveries.index', ['discrepancy' => 'open'])),
                 $this->item('Overdue Deliveries', $this->overdueDeliveryCount(), 'urgent', 'clock', 'Past expected date and not yet received', route('admin.deliveries.index', ['status' => 'overdue'])),
                 $this->item('Partially Fulfilled', $this->partiallyFulfilledRequestCount(), 'info', 'package-open', 'Approved requests with balance still outstanding', route('admin.replenishment-requests.index', ['status' => 'approved', 'fulfillment' => 'partially_fulfilled'])),
@@ -152,11 +170,12 @@ class DashboardQueueService
         return [
             'title' => 'Procurement Action Queue',
             'items' => [
-                $this->item('Awaiting Coordination', $this->awaitingCoordinationCount(), 'urgent', 'clipboard-check', 'Approved requests needing delivery scheduling', route('procurement.replenishment-requests.index')),
+                $this->item('Pending Proposal Review', $this->pendingProcurementReviewCount(), 'urgent', 'file-edit', 'Staff requests awaiting supplier & quantity proposal', route('procurement.replenishment-requests.index', ['status' => 'pending_procurement'])),
+                $this->item('Awaiting Coordination', $this->awaitingCoordinationCount(), 'urgent', 'clipboard-check', 'Approved requests needing delivery scheduling', route('procurement.replenishment-requests.index', ['status' => 'approved'])),
                 $this->item('Awaiting Supplier Updates', $awaitingSupplier, 'info', 'truck', 'Pending or in-transit deliveries', route('procurement.deliveries.index')),
                 $this->item('Overdue Deliveries', $this->overdueDeliveryCount(), 'urgent', 'clock', 'Past expected date and not yet received', route('procurement.deliveries.index', ['status' => 'overdue'])),
                 $this->item('Open Discrepancies', $this->openDiscrepancyCount(), 'urgent', 'alert-octagon', 'Supplier discrepancies to follow up', route('procurement.deliveries.index')),
-                $this->item('Partially Fulfilled', $this->partiallyFulfilledRequestCount(), 'info', 'package-open', 'Approved requests with balance outstanding', route('procurement.replenishment-requests.index')),
+                $this->item('Partially Fulfilled', $this->partiallyFulfilledRequestCount(), 'info', 'package-open', 'Approved requests with balance outstanding', route('procurement.replenishment-requests.index', ['status' => 'approved'])),
             ],
             'recent_title' => 'Recent Delivery Status Changes',
             'recent'       => $recent->map(fn ($d) => [

@@ -76,7 +76,29 @@
             </div>
         </div>
 
-        @if($replenishmentRequest->isPending())
+        @if($replenishmentRequest->prepared_at || $replenishmentRequest->proposed_supplier_id)
+            <div style="padding: 16px; border-radius: 10px; border: 1px solid var(--border); background: var(--background); margin-bottom: 18px;">
+                <div style="font-size: 13px; font-weight: 700; color: var(--text-dark); margin-bottom: 6px;">Procurement Proposal</div>
+                <div style="font-size: 13px; color: var(--text-muted); margin-bottom: 8px;">
+                    Prepared by <strong>{{ $replenishmentRequest->preparer?->name ?? 'Procurement Officer' }}</strong>
+                    @if($replenishmentRequest->prepared_at) on {{ $replenishmentRequest->prepared_at->format('M d, Y h:i A') }} @endif
+                </div>
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; font-size: 14px; color: var(--text-dark); margin-bottom: 8px;">
+                    <div><strong>Proposed Supplier:</strong> {{ $replenishmentRequest->proposedSupplier?->supplier_name ?? '—' }}</div>
+                    <div><strong>Proposed Quantity:</strong> {{ $replenishmentRequest->approvedQuantity() }} units</div>
+                    <div><strong>Expected Date:</strong> {{ $replenishmentRequest->proposed_delivery_date?->format('M d, Y') ?? '—' }}</div>
+                </div>
+                <div style="font-size: 13.5px; color: var(--text-dark);">
+                    <strong>Procurement Remarks:</strong> {{ $replenishmentRequest->procurement_notes ?: 'No additional procurement remarks.' }}
+                </div>
+            </div>
+        @endif
+
+        @if($replenishmentRequest->isPendingProcurement())
+            <div style="padding: 16px; border-radius: 10px; border: 1px solid #fde68a; background: rgba(245, 158, 11, 0.12); color: #b45309; font-size: 14px; font-weight: 600;">
+                Awaiting Procurement Review: This Staff request is currently in Procurement's queue. Once Procurement prepares and forwards the supplier/quantity proposal, you can approve or reject it here.
+            </div>
+        @elseif($replenishmentRequest->isPendingAdmin())
             <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; margin-top: 22px; padding-top: 20px; border-top: 1px solid var(--border);">
                 <!-- APPROVE FORM -->
                 <form action="{{ route('admin.replenishment-requests.approve', $replenishmentRequest) }}" method="POST" style="padding: 16px; border: 1px solid #bbf7d0; border-radius: 10px; background: var(--background);">
@@ -119,7 +141,7 @@
             Linked Supplier Deliveries ({{ $replenishmentRequest->deliveries->count() }})
             @if($replenishmentRequest->isApproved())
                 <span style="font-size: 13px; font-weight: 600; color: var(--text-muted); margin-left: 8px;">
-                    Received: {{ $replenishmentRequest->receivedDeliveryQuantity() }} / {{ $replenishmentRequest->quantity }} · Remaining to Schedule: {{ $replenishmentRequest->remainingPlannedQuantity() }} ({{ $replenishmentRequest->fulfillmentStatusLabel() }})
+                    Received: {{ $replenishmentRequest->receivedDeliveryQuantity() }} / {{ $replenishmentRequest->approvedQuantity() }} · Remaining to Schedule: {{ $replenishmentRequest->remainingPlannedQuantity() }} ({{ $replenishmentRequest->fulfillmentStatusLabel() }})
                 </span>
             @endif
         </h2>

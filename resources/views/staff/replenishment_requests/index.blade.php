@@ -8,7 +8,7 @@
     <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 14px; margin-bottom: 22px;">
         <div>
             <h1 style="margin: 0 0 4px; color: var(--text-dark);">My Replenishment Requests</h1>
-            <p style="margin: 0; font-size: 14px; color: var(--text-muted);">Submit internal stock replenishment requests and track Admin approval decisions.</p>
+            <p style="margin: 0; font-size: 14px; color: var(--text-muted);">Submit internal stock replenishment requests and track Procurement review, Admin approval, and delivery progress.</p>
         </div>
         <a href="{{ route('staff.replenishment-requests.create') }}" style="display: inline-flex; align-items: center; gap: 7px; background: #2563eb; color: #ffffff; padding: 10px 18px; border-radius: 9px; text-decoration: none; font-weight: 700; font-size: 14px;">
             <i data-lucide="plus" style="width: 16px; height: 16px;"></i> Submit Request
@@ -27,10 +27,14 @@
         </div>
     @else
         <!-- SUMMARY STATS -->
-        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 14px; margin-bottom: 20px;">
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 14px; margin-bottom: 20px;">
             <div class="card" style="background: var(--card-bg); padding: 18px; border: 1px solid var(--border); border-radius: 12px;">
-                <div style="font-size: 12px; font-weight: 700; text-transform: uppercase; color: var(--text-muted);">Pending Approval</div>
-                <div style="font-size: 28px; font-weight: 800; color: #b45309; margin-top: 4px;">{{ $stats['pending'] }}</div>
+                <div style="font-size: 12px; font-weight: 700; text-transform: uppercase; color: var(--text-muted);">Pending Procurement</div>
+                <div style="font-size: 28px; font-weight: 800; color: #2563eb; margin-top: 4px;">{{ $stats['pending_procurement'] }}</div>
+            </div>
+            <div class="card" style="background: var(--card-bg); padding: 18px; border: 1px solid var(--border); border-radius: 12px;">
+                <div style="font-size: 12px; font-weight: 700; text-transform: uppercase; color: var(--text-muted);">Pending Admin</div>
+                <div style="font-size: 28px; font-weight: 800; color: #b45309; margin-top: 4px;">{{ $stats['pending_admin'] }}</div>
             </div>
             <div class="card" style="background: var(--card-bg); padding: 18px; border: 1px solid var(--border); border-radius: 12px;">
                 <div style="font-size: 12px; font-weight: 700; text-transform: uppercase; color: var(--text-muted);">Approved</div>
@@ -48,7 +52,8 @@
                 <label for="status" style="display: block; font-size: 12px; font-weight: 700; color: var(--text-muted); margin-bottom: 5px;">Status</label>
                 <select id="status" name="status" onchange="this.form.submit()" style="padding: 9px 12px; border: 1px solid var(--border); border-radius: 8px; background: var(--input-bg); color: var(--text-dark);">
                     <option value="all" {{ $statusFilter === 'all' ? 'selected' : '' }}>All Statuses</option>
-                    <option value="pending" {{ $statusFilter === 'pending' ? 'selected' : '' }}>Pending Approval</option>
+                    <option value="pending_procurement" {{ $statusFilter === 'pending_procurement' ? 'selected' : '' }}>Pending Procurement Review</option>
+                    <option value="pending_admin" {{ $statusFilter === 'pending_admin' ? 'selected' : '' }}>Pending Admin Approval</option>
                     <option value="approved" {{ $statusFilter === 'approved' ? 'selected' : '' }}>Approved</option>
                     <option value="rejected" {{ $statusFilter === 'rejected' ? 'selected' : '' }}>Rejected</option>
                 </select>
@@ -106,9 +111,10 @@
                                 <td style="padding: 13px 16px;">
                                     @php
                                         $sColors = match($req->status) {
-                                            'approved' => 'background:#dcfce7;color:#15803d;',
-                                            'rejected' => 'background:#fee2e2;color:#dc2626;',
-                                            default    => 'background:#fef3c7;color:#b45309;',
+                                            'approved'            => 'background:#dcfce7;color:#15803d;',
+                                            'rejected'            => 'background:#fee2e2;color:#dc2626;',
+                                            'pending_procurement' => 'background:#eff6ff;color:#2563eb;',
+                                            default               => 'background:#fef3c7;color:#b45309;',
                                         };
                                     @endphp
                                     <span style="display:inline-block; padding:4px 10px; border-radius:999px; font-size:12px; font-weight:700; {{ $sColors }}">{{ $req->statusLabel() }}</span>

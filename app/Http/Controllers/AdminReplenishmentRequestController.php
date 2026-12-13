@@ -33,7 +33,13 @@ class AdminReplenishmentRequestController extends Controller
                 'productFilter'     => $productFilter,
                 'requesterFilter'   => $requesterFilter,
                 'search'            => $search,
-                'stats'             => ['pending' => 0, 'approved' => 0, 'rejected' => 0],
+                'stats'             => [
+                    'pending'             => 0,
+                    'pending_admin'       => 0,
+                    'pending_procurement' => 0,
+                    'approved'            => 0,
+                    'rejected'            => 0,
+                ],
                 'products'          => collect(),
                 'requesters'        => collect(),
                 'tableReady'        => false,
@@ -41,17 +47,22 @@ class AdminReplenishmentRequestController extends Controller
         }
 
         $completedStatusesSql = "'" . implode("','", SupplierDelivery::COMPLETED_STATUSES) . "'";
+        $targetQtyExpr = Schema::hasColumn('replenishment_requests', 'proposed_quantity')
+            ? 'COALESCE(replenishment_requests.proposed_quantity, replenishment_requests.quantity)'
+            : 'replenishment_requests.quantity';
 
-        $requests = ReplenishmentRequest::with(['product.category', 'requester', 'reviewer', 'deliveries'])
-            ->when($statusFilter !== 'all', fn ($q) => $q->where('status', $statusFilter))
+        $requests = ReplenishmentRequest::with(['product.category', 'requester', 'proposedSupplier', 'preparer', 'reviewer', 'deliveries'])
+            ->when(in_array($statusFilter, ['pending', 'pending_admin'], true), fn ($q) => $q->whereIn('status', ReplenishmentRequest::ADMIN_REVIEWABLE_STATUSES))
+            ->when($statusFilter === 'pending_procurement', fn ($q) => $q->where('status', ReplenishmentRequest::STATUS_PENDING_PROCUREMENT))
+            ->when(in_array($statusFilter, [ReplenishmentRequest::STATUS_APPROVED, ReplenishmentRequest::STATUS_REJECTED], true), fn ($q) => $q->where('status', $statusFilter))
             ->when($priorityFilter !== 'all', fn ($q) => $q->where('priority', $priorityFilter))
-            ->when($fulfillmentFilter === 'partially_fulfilled' && Schema::hasTable('supplier_deliveries'), function ($q) use ($completedStatusesSql) {
+            ->when($fulfillmentFilter === 'partially_fulfilled' && Schema::hasTable('supplier_deliveries'), function ($q) use ($completedStatusesSql, $targetQtyExpr) {
                 $q->where('status', ReplenishmentRequest::STATUS_APPROVED)
                     ->whereRaw(
                         "COALESCE((SELECT SUM(d.actual_received_quantity) FROM supplier_deliveries d WHERE d.replenishment_request_id = replenishment_requests.id AND d.status IN ({$completedStatusesSql})), 0) > 0"
                     )
                     ->whereRaw(
-                        "COALESCE((SELECT SUM(d.actual_received_quantity) FROM supplier_deliveries d WHERE d.replenishment_request_id = replenishment_requests.id AND d.status IN ({$completedStatusesSql})), 0) < replenishment_requests.quantity"
+                        "COALESCE((SELECT SUM(d.actual_received_quantity) FROM supplier_deliveries d WHERE d.replenishment_request_id = replenishment_requests.id AND d.status IN ({$completedStatusesSql})), 0) < {$targetQtyExpr}"
                     );
             })
             ->when($productFilter !== '', fn ($q) => $q->where('product_id', (int) $productFilter))
@@ -59,20 +70,25 @@ class AdminReplenishmentRequestController extends Controller
             ->when($search !== '', function ($q) use ($search) {
                 $q->where(function ($sub) use ($search) {
                     $sub->where('reason', 'like', "%{$search}%")
+                        ->orWhere('procurement_notes', 'like', "%{$search}%")
                         ->orWhere('decision_notes', 'like', "%{$search}%")
                         ->orWhereHas('product', fn ($p) => $p->withTrashed()->where('product_name', 'like', "%{$search}%"))
                         ->orWhereHas('requester', fn ($u) => $u->where('name', 'like', "%{$search}%"));
                 });
             })
-            ->orderByRaw("CASE WHEN status = 'pending' THEN 0 WHEN status = 'approved' THEN 1 ELSE 2 END")
+            ->orderByRaw("CASE WHEN status IN ('pending_admin', 'pending') THEN 0 WHEN status = 'pending_procurement' THEN 1 WHEN status = 'approved' THEN 2 ELSE 3 END")
             ->latest()
             ->paginate(15)
             ->withQueryString();
 
+        $pendingAdminCount = ReplenishmentRequest::whereIn('status', ReplenishmentRequest::ADMIN_REVIEWABLE_STATUSES)->count();
+
         $stats = [
-            'pending'  => ReplenishmentRequest::where('status', ReplenishmentRequest::STATUS_PENDING)->count(),
-            'approved' => ReplenishmentRequest::where('status', ReplenishmentRequest::STATUS_APPROVED)->count(),
-            'rejected' => ReplenishmentRequest::where('status', ReplenishmentRequest::STATUS_REJECTED)->count(),
+            'pending'             => $pendingAdminCount,
+            'pending_admin'       => $pendingAdminCount,
+            'pending_procurement' => ReplenishmentRequest::where('status', ReplenishmentRequest::STATUS_PENDING_PROCUREMENT)->count(),
+            'approved'            => ReplenishmentRequest::where('status', ReplenishmentRequest::STATUS_APPROVED)->count(),
+            'rejected'            => ReplenishmentRequest::where('status', ReplenishmentRequest::STATUS_REJECTED)->count(),
         ];
 
         $products   = Product::withTrashed()->orderBy('product_name')->get(['id', 'product_name']);
@@ -98,7 +114,9 @@ class AdminReplenishmentRequestController extends Controller
         $replenishmentRequest->load([
             'product.category',
             'product.supplier',
+            'proposedSupplier',
             'requester',
+            'preparer',
             'reviewer',
             'deliveries.supplier',
             'deliveries.creator',
@@ -120,14 +138,19 @@ class AdminReplenishmentRequestController extends Controller
                 ->lockForUpdate()
                 ->firstOrFail();
 
-            if (!$locked->isPending()) {
+            if ($locked->isPendingProcurement()) {
+                throw ValidationException::withMessages([
+                    'status' => "Replenishment request #{$locked->id} is still awaiting Procurement review and proposal preparation before Admin approval.",
+                ]);
+            }
+
+            if (!$locked->isPendingAdmin()) {
                 throw ValidationException::withMessages([
                     'status' => "Replenishment request #{$locked->id} has already been {$locked->status} and cannot be reviewed again.",
                 ]);
             }
 
-            $activeProduct = Product::where('id', $locked->product_id)->exists();
-            if (!$activeProduct) {
+            if (!Product::where('id', $locked->product_id)->exists()) {
                 throw ValidationException::withMessages([
                     'product_id' => 'Cannot approve this replenishment request because the referenced product is archived. Restore the product first or reject the request.',
                 ]);
@@ -145,7 +168,7 @@ class AdminReplenishmentRequestController extends Controller
 
         return redirect()
             ->route('admin.replenishment-requests.show', $replenishmentRequest)
-            ->with('success', "Replenishment request #{$replenishmentRequest->id} approved. Procurement Officer can now coordinate linked deliveries.");
+            ->with('success', "Replenishment request #{$replenishmentRequest->id} approved. Procurement Officer can now schedule linked supplier deliveries.");
     }
 
     public function reject(Request $request, ReplenishmentRequest $replenishmentRequest)
@@ -162,7 +185,13 @@ class AdminReplenishmentRequestController extends Controller
                 ->lockForUpdate()
                 ->firstOrFail();
 
-            if (!$locked->isPending()) {
+            if ($locked->isPendingProcurement()) {
+                throw ValidationException::withMessages([
+                    'status' => "Replenishment request #{$locked->id} is still awaiting Procurement review and proposal preparation before Admin decision.",
+                ]);
+            }
+
+            if (!$locked->isPendingAdmin()) {
                 throw ValidationException::withMessages([
                     'status' => "Replenishment request #{$locked->id} has already been {$locked->status} and cannot be reviewed again.",
                 ]);

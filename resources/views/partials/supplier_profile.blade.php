@@ -27,7 +27,7 @@
         }
         return match ($role) {
             'admin'       => route('admin.replenishment-requests.show', $req),
-            'procurement' => $req->isApproved() ? route('procurement.replenishment-requests.show', $req) : null,
+            'procurement' => route('procurement.replenishment-requests.show', $req),
             default       => ((int) $req->requested_by === (int) auth()->id()) ? route('staff.replenishment-requests.show', $req) : null,
         };
     };
@@ -57,7 +57,7 @@
     };
 
     $today = \Illuminate\Support\Carbon::today();
-    $soonCutoff = $today->copy()->addDays(\App\Models\GymSetting::expirationAlertDays());
+    $soonCutoff = $today->copy()->addDays(60);
 @endphp
 
 <style>
@@ -416,8 +416,11 @@
                     </form>
                 @endif
             @elseif($role === 'procurement' && !$isArchived)
-                <a href="{{ route('procurement.deliveries.create') }}" class="sp-btn sp-btn-primary">
+                <a href="{{ route('procurement.deliveries.create') }}" class="sp-btn sp-btn-secondary">
                     <i data-lucide="truck" style="width: 15px; height: 15px;"></i> Schedule Delivery
+                </a>
+                <a href="{{ route('procurement.suppliers.edit', $supplier) }}" class="sp-btn sp-btn-primary">
+                    <i data-lucide="edit-3" style="width: 15px; height: 15px;"></i> Edit Supplier
                 </a>
             @endif
         </div>
@@ -670,7 +673,6 @@
                                 <th>Brand</th>
                                 <th>Category</th>
                                 <th>Current Stock</th>
-                                <th>Unit Purchase Cost</th>
                                 <th>Stock Status</th>
                                 <th>Expiration Date</th>
                             </tr>
@@ -699,7 +701,6 @@
                                             <div style="font-size: 11.5px; color: var(--text-muted);">Reorder at {{ $product->low_stock_threshold }}</div>
                                         @endif
                                     </td>
-                                    <td style="font-weight: 600;">₱{{ number_format((float) $product->purchase_price, 2) }}</td>
                                     <td>
                                         @if($isOut)
                                             <span class="sp-badge sp-badge-red">Out of Stock</span>
@@ -863,7 +864,7 @@
                     <p>
                         Replenishment requests linked to {{ $supplier->supplier_name }} via supplied products or scheduled deliveries
                         @if($role === 'procurement')
-                            (Admin-approved requests only)
+                            (Active workflow requests: pending procurement review, pending Admin approval, and approved)
                         @elseif($role === 'staff')
                             (Your submitted requests only)
                         @endif

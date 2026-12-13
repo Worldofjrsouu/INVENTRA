@@ -95,10 +95,8 @@ class AdminAccountDeletionTest extends TestCase
                 $table->foreignId('product_id')->constrained('products')->restrictOnDelete();
                 $table->foreignId('user_id')->nullable()->constrained('users')->nullOnDelete();
                 $table->foreignId('supplier_id')->nullable()->constrained('suppliers')->nullOnDelete();
-                $table->string('transaction_type', 20);
+                $table->enum('transaction_type', ['stock_in', 'stock_out']);
                 $table->integer('quantity');
-                $table->unsignedInteger('quantity_before')->nullable();
-                $table->unsignedInteger('quantity_after')->nullable();
                 $table->string('remarks')->nullable();
                 $table->timestamps();
             });

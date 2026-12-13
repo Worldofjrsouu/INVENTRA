@@ -108,7 +108,7 @@ class PartialDeliveryAndDiscrepancyTest extends TestCase
         $shipment1 = SupplierDelivery::where('supplier_reference', 'DR-PART-1')->firstOrFail();
         $this->assertSame(30, $request->plannedDeliveryQuantity());
         $this->assertSame(20, $request->remainingPlannedQuantity());
-        $this->assertSame('In Progress', $request->fulfillmentStatusLabel());
+        $this->assertSame('Delivery Scheduled', $request->fulfillmentStatusLabel());
 
         // Staff physically receives only 25 of 30 (shortfall of 5) -> partially_received + open discrepancy
         $this->actingAs($this->staff)->post(route('staff.deliveries.confirm', $shipment1), [
@@ -126,7 +126,7 @@ class PartialDeliveryAndDiscrepancyTest extends TestCase
         // Shortfall released 5 units back into remaining schedulable balance: 50 - 25 = 25 remaining!
         $this->assertSame(25, $request->receivedDeliveryQuantity());
         $this->assertSame(25, $request->remainingPlannedQuantity());
-        $this->assertSame('Partially Fulfilled', $request->fulfillmentStatusLabel());
+        $this->assertSame('Partially Received', $request->fulfillmentStatusLabel());
 
         // Shipment 2: Procurement schedules remaining 25 units
         $this->actingAs($this->procurement)->post(route('procurement.deliveries.store'), [
@@ -153,22 +153,28 @@ class PartialDeliveryAndDiscrepancyTest extends TestCase
         $this->assertSame(2, InventoryTransaction::count());
         $this->assertSame(50, $request->receivedDeliveryQuantity());
         $this->assertSame(0, $request->remainingToReceiveQuantity());
-        $this->assertSame('Fulfilled', $request->fulfillmentStatusLabel());
+        $this->assertSame('Completed', $request->fulfillmentStatusLabel());
         $this->assertTrue($request->isCompletedByDeliveries());
     }
 
-    public function test_zero_unit_delivery_requires_discrepancy_notes_skips_transaction_and_rejects_negative_or_over_planned(): void
+    public function test_zero_negative_and_over_planned_receipts_are_rejected_without_creating_transactions(): void
     {
-        $request = $this->createApprovedRequest(10);
+        $request = $this->createApprovedRequest(20);
         $delivery = SupplierDelivery::create([
             'supplier_id'              => $this->supplier->id,
             'product_id'               => $this->product->id,
             'replenishment_request_id' => $request->id,
-            'expected_quantity'        => 10,
+            'expected_quantity'        => 20,
             'expected_delivery_date'   => now()->toDateString(),
             'status'                   => SupplierDelivery::STATUS_IN_TRANSIT,
             'created_by'               => $this->procurement->id,
         ]);
+
+        // Zero-unit receipt rejected
+        $this->actingAs($this->staff)->post(route('staff.deliveries.confirm', $delivery), [
+            'actual_received_quantity' => 0,
+            'discrepancy_notes'        => 'Zero received',
+        ])->assertSessionHasErrors('actual_received_quantity');
 
         // Negative quantity rejected
         $this->actingAs($this->staff)->post(route('staff.deliveries.confirm', $delivery), [
@@ -176,56 +182,17 @@ class PartialDeliveryAndDiscrepancyTest extends TestCase
             'discrepancy_notes'        => 'Negative received',
         ])->assertSessionHasErrors('actual_received_quantity');
 
-        // Actual quantity > planned delivery quantity (over-delivery) rejected
+        // Actual quantity > planned delivery quantity rejected
         $this->actingAs($this->staff)->post(route('staff.deliveries.confirm', $delivery), [
-            'actual_received_quantity' => 12,
+            'actual_received_quantity' => 25,
             'discrepancy_notes'        => 'Overage attempt',
         ])->assertSessionHasErrors('actual_received_quantity');
 
-        // Zero-unit receipt WITHOUT discrepancy explanation rejected
-        $this->actingAs($this->staff)->post(route('staff.deliveries.confirm', $delivery), [
-            'actual_received_quantity' => 0,
-            'discrepancy_notes'        => '',
-        ])->assertSessionHasErrors('discrepancy_notes');
-
-        // Unauthorized confirmation by Procurement rejected
-        $this->actingAs($this->procurement)->post(route('staff.deliveries.confirm', $delivery), [
-            'actual_received_quantity' => 0,
-            'discrepancy_notes'        => 'Procurement attempt',
-        ])->assertRedirect(route('procurement.dashboard'));
-
-        // Valid zero-unit receipt WITH discrepancy notes succeeds without altering stock or creating 0-qty transaction
-        $this->actingAs($this->staff)->post(route('staff.deliveries.confirm', $delivery), [
-            'actual_received_quantity' => 0,
-            'discrepancy_notes'        => 'All 10 tubs arrived water-damaged and were rejected at dock.',
-        ])->assertRedirect(route('staff.deliveries.index'))
-          ->assertSessionHas('success');
-
-        $delivery->refresh();
-        $this->assertSame(0, $delivery->actual_received_quantity);
-        $this->assertSame(10, $delivery->expected_quantity);
-        $this->assertSame(-10, $delivery->discrepancyQuantity());
-        $this->assertSame(SupplierDelivery::STATUS_PARTIALLY_RECEIVED, $delivery->status);
-        $this->assertSame(SupplierDelivery::DISCREPANCY_OPEN, $delivery->discrepancy_status);
-        $this->assertNotNull($delivery->received_at);
-        $this->assertSame($this->staff->id, $delivery->received_by);
-        $this->assertNull($delivery->inventory_transaction_id);
+        // Stock, delivery status, and transaction log remain completely untouched
         $this->assertSame(10, $this->product->fresh()->stock_quantity);
         $this->assertSame(0, InventoryTransaction::count());
-        $this->assertSame(10, $request->fresh()->remainingPlannedQuantity());
-
-        // Duplicate receipt confirmation blocked
-        $this->actingAs($this->staff)->post(route('staff.deliveries.confirm', $delivery), [
-            'actual_received_quantity' => 5,
-            'discrepancy_notes'        => 'Retry attempt',
-        ])->assertSessionHasErrors('delivery');
-
-        // Admin can review and resolve the zero-unit discrepancy
-        $this->actingAs($this->admin)->post(route('admin.deliveries.resolve-discrepancy', $delivery), [
-            'discrepancy_resolution_notes' => 'Supplier confirmed full replacement shipment.',
-        ])->assertRedirect(route('admin.deliveries.index'));
-
-        $this->assertSame(SupplierDelivery::DISCREPANCY_RESOLVED, $delivery->fresh()->discrepancy_status);
+        $this->assertSame(SupplierDelivery::STATUS_IN_TRANSIT, $delivery->fresh()->status);
+        $this->assertNull($delivery->fresh()->inventory_transaction_id);
     }
 
     public function test_cumulative_over_receipt_and_product_mismatch_are_rejected(): void

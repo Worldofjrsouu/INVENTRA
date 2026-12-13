@@ -91,13 +91,7 @@ class PresentationAuthTest extends TestCase
             });
         }
 
-        // Provision test-only accounts via env/config-driven seeder (no hardcoded production credentials)
-        config([
-            'inventra.seed.admin_email'    => 'admin@gmail.com',
-            'inventra.seed.admin_password' => 'admin12345',
-            'inventra.seed.staff_email'    => 'staff@gmail.com',
-            'inventra.seed.staff_password' => 'staff12345',
-        ]);
+        // Seed admin and staff accounts
         (new AdminStaffSeeder())->run();
     }
 

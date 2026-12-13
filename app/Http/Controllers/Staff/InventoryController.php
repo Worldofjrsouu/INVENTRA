@@ -11,7 +11,6 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
-use Illuminate\Validation\Rule;
 
 class InventoryController extends Controller
 {
@@ -37,7 +36,6 @@ class InventoryController extends Controller
                 DB::raw("COALESCE(suppliers.supplier_name, 'Unassigned') as supplier"),
                 DB::raw('SUM(products.stock_quantity) as total_stock'),
                 DB::raw('MIN(products.low_stock_threshold) as low_stock_threshold'),
-                'products.purchase_price',
                 DB::raw('MIN(CASE WHEN products.stock_quantity > 0 THEN products.expiration_date ELSE NULL END) as nearest_expiry'),
                 DB::raw('COUNT(*) as record_count')
             )
@@ -47,8 +45,7 @@ class InventoryController extends Controller
                 'products.category_id',
                 'categories.name',
                 'products.supplier_id',
-                'suppliers.supplier_name',
-                'products.purchase_price'
+                'suppliers.supplier_name'
             )
             ->orderBy('products.product_name');
 
@@ -73,7 +70,7 @@ class InventoryController extends Controller
         $suppliers = Supplier::orderBy('supplier_name', 'asc')->get();
 
         $transactions = InventoryTransaction::with(['product', 'user', 'supplier'])
-            ->when(in_array($historyType, ['stock_in', 'stock_out', 'adjustment'], true), function ($q) use ($historyType) {
+            ->when(in_array($historyType, ['stock_in', 'stock_out'], true), function ($q) use ($historyType) {
                 $q->where('transaction_type', $historyType);
             })
             ->latest()
@@ -101,14 +98,11 @@ class InventoryController extends Controller
     public function stockIn(Request $request, InventoryService $inventoryService)
     {
         $validated = $request->validate([
-            'product_id'      => ['required', Rule::exists('products', 'id')->whereNull('deleted_at')],
+            'product_id'      => ['required', 'exists:products,id'],
             'quantity'        => ['required', 'integer', 'min:1'],
-            'supplier_id'     => ['nullable', Rule::exists('suppliers', 'id')->whereNull('deleted_at')],
+            'supplier_id'     => ['nullable', 'exists:suppliers,id'],
             'expiration_date' => ['nullable', 'date'],
             'remarks'         => ['required', 'string', 'max:255'],
-        ], [
-            'product_id.exists'  => 'Selected product is invalid or has been archived.',
-            'supplier_id.exists' => 'Selected supplier is invalid or has been archived.',
         ]);
 
         $inventoryService->recordStockIn(
@@ -130,12 +124,10 @@ class InventoryController extends Controller
     public function stockOut(Request $request, InventoryService $inventoryService)
     {
         $validated = $request->validate([
-            'product_id' => ['required', Rule::exists('products', 'id')->whereNull('deleted_at')],
+            'product_id' => ['required', 'exists:products,id'],
             'quantity'   => ['required', 'integer', 'min:1'],
             'reason'     => ['required', 'string', 'in:Dispensed / Gym Use,Damaged / Spoiled,Expired Stock,Missing / Lost,Other'],
             'remarks'    => ['required', 'string', 'max:200'],
-        ], [
-            'product_id.exists' => 'Selected product is invalid or has been archived.',
         ]);
 
         $formattedRemarks = Str::limit("[{$validated['reason']}] {$validated['remarks']}", 255, '');
@@ -157,24 +149,28 @@ class InventoryController extends Controller
     public function adjust(Request $request, InventoryService $inventoryService)
     {
         $validated = $request->validate([
-            'product_id'   => ['required', Rule::exists('products', 'id')->whereNull('deleted_at')],
+            'product_id'   => ['required', 'exists:products,id'],
             'new_quantity' => ['required', 'integer', 'min:0'],
             'reason'       => ['required', 'string', 'in:Physical Count Discrepancy,Damaged / Expired Reconciliation,Missing Stock Reconciliation,System Entry Correction'],
             'remarks'      => ['required', 'string', 'max:160'],
-        ], [
-            'product_id.exists' => 'Selected product is invalid or has been archived.',
         ]);
 
         /** @var Product $product */
         $product = Product::findOrFail((int) $validated['product_id']);
+        $oldQuantity = (int) $product->stock_quantity;
         $newQuantity = (int) $validated['new_quantity'];
+
+        $formattedRemarks = Str::limit(
+            "[Adjustment: {$validated['reason']}] {$validated['remarks']} (from {$oldQuantity} to {$newQuantity})",
+            255,
+            ''
+        );
 
         $tx = $inventoryService->adjustStock(
             product: $product,
             newQuantity: $newQuantity,
             userId: Auth::id(),
-            remarks: $validated['remarks'],
-            reason: $validated['reason']
+            remarks: $formattedRemarks
         );
 
         if ($tx === null) {
@@ -182,10 +178,7 @@ class InventoryController extends Controller
                 ->withErrors(['new_quantity' => "New physical count ({$newQuantity}) matches current stock. No adjustment recorded."]);
         }
 
-        $beforeDisplay = $tx->quantity_before ?? '?';
-        $afterDisplay  = $tx->quantity_after ?? $newQuantity;
-
         return redirect()->back(fallback: route('staff.inventory.index'))
-            ->with('success', "Stock adjustment ({$validated['reason']}) recorded: {$product->product_name} updated from {$beforeDisplay} to {$afterDisplay} units.");
+            ->with('success', "Stock adjustment ({$validated['reason']}) recorded: {$product->product_name} updated from {$oldQuantity} to {$newQuantity} units.");
     }
 }

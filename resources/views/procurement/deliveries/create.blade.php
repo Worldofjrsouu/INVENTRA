@@ -37,10 +37,11 @@
                         @php $rem = $req->remainingPlannedQuantity(); @endphp
                         <option value="{{ $req->id }}"
                             data-product-id="{{ $req->product_id }}"
-                            data-supplier-id="{{ $req->product?->supplier_id ?? '' }}"
+                            data-supplier-id="{{ $req->proposed_supplier_id ?? $req->product?->supplier_id ?? '' }}"
+                            data-delivery-date="{{ $req->proposed_delivery_date?->toDateString() ?? '' }}"
                             data-remaining="{{ $rem }}"
                             {{ (string) old('replenishment_request_id', $selectedRequest?->id) === (string) $req->id ? 'selected' : '' }}>
-                            Request #{{ $req->id }} — {{ $req->product?->product_name ?? 'Product' }} ({{ $rem }} of {{ $req->quantity }} remaining · {{ $req->priorityLabel() }})
+                            Request #{{ $req->id }} — {{ $req->product?->product_name ?? 'Product' }} ({{ $rem }} of {{ $req->approvedQuantity() }} approved remaining · {{ $req->priorityLabel() }})
                         </option>
                     @endforeach
                 </select>
@@ -55,7 +56,7 @@
                     <select id="supplier_id" name="supplier_id" required style="width: 100%; padding: 11px 14px; border: 1px solid var(--border); border-radius: 8px; background: var(--input-bg); color: var(--text-dark);">
                         <option value="">-- Select Supplier --</option>
                         @foreach($suppliers as $supplier)
-                            <option value="{{ $supplier->id }}" {{ (string) old('supplier_id', $selectedRequest?->product?->supplier_id) === (string) $supplier->id ? 'selected' : '' }}>{{ $supplier->supplier_name }}</option>
+                            <option value="{{ $supplier->id }}" {{ (string) old('supplier_id', $selectedRequest?->proposed_supplier_id ?? $selectedRequest?->product?->supplier_id) === (string) $supplier->id ? 'selected' : '' }}>{{ $supplier->supplier_name }}</option>
                         @endforeach
                     </select>
                 </div>
@@ -82,7 +83,7 @@
 
                 <div>
                     <label for="expected_delivery_date" style="display: block; font-weight: 700; color: var(--text-dark); margin-bottom: 6px;">Expected Delivery Date *</label>
-                    <input type="date" id="expected_delivery_date" name="expected_delivery_date" value="{{ old('expected_delivery_date', now()->addDays(3)->toDateString()) }}" required
+                    <input type="date" id="expected_delivery_date" name="expected_delivery_date" value="{{ old('expected_delivery_date', $selectedRequest?->proposed_delivery_date?->toDateString() ?? now()->addDays(3)->toDateString()) }}" required
                         style="width: 100%; padding: 11px 14px; border: 1px solid var(--border); border-radius: 8px; background: var(--input-bg); color: var(--text-dark);">
                 </div>
 
@@ -114,12 +115,15 @@
         if (!opt || !opt.value) return;
         const productId = opt.getAttribute('data-product-id');
         const supplierId = opt.getAttribute('data-supplier-id');
+        const deliveryDate = opt.getAttribute('data-delivery-date');
         const remaining = opt.getAttribute('data-remaining');
         const productSelect = document.getElementById('product_id');
         const supplierSelect = document.getElementById('supplier_id');
         const qtyInput = document.getElementById('expected_quantity');
+        const dateInput = document.getElementById('expected_delivery_date');
         if (productSelect && productId) productSelect.value = productId;
         if (supplierSelect && supplierId) supplierSelect.value = supplierId;
+        if (dateInput && deliveryDate) dateInput.value = deliveryDate;
         if (qtyInput && remaining) {
             qtyInput.max = remaining;
             if (!qtyInput.value || Number(qtyInput.value) > Number(remaining)) {

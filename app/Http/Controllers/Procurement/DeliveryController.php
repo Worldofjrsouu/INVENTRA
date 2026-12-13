@@ -85,7 +85,7 @@ class DeliveryController extends Controller
         $products  = Product::with('supplier')->orderBy('product_name')->get();
 
         $approvedRequests = Schema::hasTable('replenishment_requests')
-            ? ReplenishmentRequest::with(['product.supplier', 'deliveries'])
+            ? ReplenishmentRequest::with(['product.supplier', 'proposedSupplier', 'deliveries'])
                 ->where('status', ReplenishmentRequest::STATUS_APPROVED)
                 ->latest('reviewed_at')
                 ->get()
@@ -110,8 +110,8 @@ class DeliveryController extends Controller
     {
         $validated = $request->validate([
             'replenishment_request_id' => ['required', 'integer', 'exists:replenishment_requests,id'],
-            'supplier_id'              => ['required', 'integer', Rule::exists('suppliers', 'id')->whereNull('deleted_at')],
-            'product_id'               => ['required', 'integer', Rule::exists('products', 'id')->whereNull('deleted_at')],
+            'supplier_id'              => ['required', 'integer', 'exists:suppliers,id'],
+            'product_id'               => ['required', 'integer', 'exists:products,id'],
             'expected_quantity'        => ['required', 'integer', 'min:1'],
             'expected_delivery_date'   => ['required', 'date'],
             'supplier_reference'       => ['nullable', 'string', 'max:100'],
@@ -119,8 +119,6 @@ class DeliveryController extends Controller
         ], [
             'replenishment_request_id.required' => 'Every new supplier delivery must be linked to an Admin-approved replenishment request.',
             'replenishment_request_id.exists'   => 'The selected replenishment request does not exist.',
-            'supplier_id.exists'                => 'Selected supplier is invalid or has been archived.',
-            'product_id.exists'                 => 'Selected supplement product is invalid or has been archived.',
         ]);
 
         $delivery = DB::transaction(function () use ($validated) {
@@ -141,29 +139,24 @@ class DeliveryController extends Controller
                 ]);
             }
 
-            if (!Product::where('id', $repRequest->product_id)->exists()) {
+            if ($repRequest->proposed_supplier_id !== null && (int) $validated['supplier_id'] !== (int) $repRequest->proposed_supplier_id) {
                 throw ValidationException::withMessages([
-                    'product_id' => 'Cannot schedule delivery because the product is archived.',
+                    'supplier_id' => 'The delivery supplier must match the Admin-approved supplier on this replenishment request.',
                 ]);
             }
 
-            if (!Supplier::where('id', (int) $validated['supplier_id'])->exists()) {
-                throw ValidationException::withMessages([
-                    'supplier_id' => 'Cannot schedule delivery because the supplier is archived.',
-                ]);
-            }
-
+            $approvedQty = $repRequest->approvedQuantity();
             $alreadyReceived = (int) SupplierDelivery::where('replenishment_request_id', $repRequest->id)
                 ->whereIn('status', SupplierDelivery::COMPLETED_STATUSES)
                 ->sum('actual_received_quantity');
             $openPlanned = (int) SupplierDelivery::where('replenishment_request_id', $repRequest->id)
                 ->whereNotIn('status', SupplierDelivery::COMPLETED_STATUSES)
                 ->sum('expected_quantity');
-            $remaining = max(0, (int) $repRequest->quantity - ($alreadyReceived + $openPlanned));
+            $remaining = max(0, $approvedQty - ($alreadyReceived + $openPlanned));
 
             if ((int) $validated['expected_quantity'] > $remaining) {
                 throw ValidationException::withMessages([
-                    'expected_quantity' => "Expected quantity ({$validated['expected_quantity']}) exceeds the remaining approved request balance ({$remaining} unit(s) remaining out of {$repRequest->quantity}).",
+                    'expected_quantity' => "Expected quantity ({$validated['expected_quantity']}) exceeds the remaining approved request balance ({$remaining} unit(s) remaining out of {$approvedQty}).",
                 ]);
             }
 

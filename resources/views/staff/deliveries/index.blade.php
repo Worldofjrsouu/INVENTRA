@@ -160,7 +160,7 @@
             @csrf
             <div style="margin-bottom:14px;">
                 <label for="actual_received_quantity" style="display:block; font-weight:700; color:var(--text-dark); margin-bottom:6px;">Actual Verified Quantity *</label>
-                <input type="number" id="actual_received_quantity" name="actual_received_quantity" min="0" required
+                <input type="number" id="actual_received_quantity" name="actual_received_quantity" min="1" required
                     style="width:100%; padding:10px 12px; border:1px solid var(--border); border-radius:8px; background:var(--input-bg); color:var(--text-dark);">
                 <small id="verifyExpectedHint" style="display:block; margin-top:4px; color:var(--text-muted);"></small>
             </div>

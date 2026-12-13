@@ -107,19 +107,29 @@ class ReplenishmentRequestWorkflowTest extends TestCase
         $this->assertSame($this->staff->id, $req->requested_by);
         $this->assertSame(30, $req->quantity);
         $this->assertSame('high', $req->priority);
-        $this->assertSame('pending', $req->status);
+        $this->assertSame(ReplenishmentRequest::STATUS_PENDING_PROCUREMENT, $req->status);
+        $this->assertNull($req->prepared_by);
+        $this->assertNull($req->prepared_at);
         $this->assertNull($req->reviewed_by);
         $this->assertNull($req->reviewed_at);
 
-        // Stock and transactions must remain untouched
+        // Stock, transactions, and supplier deliveries must remain untouched
         $this->assertSame(4, $this->product->fresh()->stock_quantity);
         $this->assertSame(0, InventoryTransaction::count());
+        $this->assertSame(0, SupplierDelivery::count());
 
         $this->actingAs($this->staff)
             ->get(route('staff.replenishment-requests.index'))
             ->assertOk()
             ->assertSee('Whey Isolate 5lb')
-            ->assertSee('Pending Approval');
+            ->assertSee('Pending Procurement Review');
+
+        // Newly submitted request immediately appears in Procurement's review queue
+        $this->actingAs($this->procurement)
+            ->get(route('procurement.replenishment-requests.index', ['status' => 'pending_procurement']))
+            ->assertOk()
+            ->assertSee('Whey Isolate 5lb')
+            ->assertSee('Pending Procurement Review');
     }
 
     public function test_staff_cannot_submit_invalid_quantity_or_archived_product(): void
@@ -169,7 +179,7 @@ class ReplenishmentRequestWorkflowTest extends TestCase
             'quantity'     => 15,
             'priority'     => 'normal',
             'reason'       => 'Private request from Staff One',
-            'status'       => 'pending',
+            'status'       => ReplenishmentRequest::STATUS_PENDING_PROCUREMENT,
         ]);
 
         // Another Staff member gets 403 on show and does not see it in their index
@@ -182,6 +192,16 @@ class ReplenishmentRequestWorkflowTest extends TestCase
             ->assertOk()
             ->assertDontSee('Whey Isolate 5lb');
 
+        // Staff cannot prepare a Procurement proposal
+        $this->actingAs($this->staff)
+            ->post(route('procurement.replenishment-requests.prepare', $req), [
+                'proposed_supplier_id'   => $this->supplier->id,
+                'proposed_quantity'      => 15,
+                'proposed_delivery_date' => now()->addDays(3)->toDateString(),
+                'procurement_notes'      => 'Unauthorized staff prepare attempt',
+            ])
+            ->assertRedirect(route('staff.dashboard'));
+
         // Staff cannot access Admin approve/reject routes
         $this->actingAs($this->staff)
             ->post(route('admin.replenishment-requests.approve', $req))
@@ -193,7 +213,7 @@ class ReplenishmentRequestWorkflowTest extends TestCase
             ])
             ->assertRedirect(route('staff.dashboard'));
 
-        $this->assertSame('pending', $req->fresh()->status);
+        $this->assertSame(ReplenishmentRequest::STATUS_PENDING_PROCUREMENT, $req->fresh()->status);
     }
 
     public function test_admin_can_view_approve_and_reject_requests_and_cannot_decide_twice(): void
@@ -279,15 +299,206 @@ class ReplenishmentRequestWorkflowTest extends TestCase
             ->assertSee('Sufficient stock available in secondary storage.');
     }
 
-    public function test_procurement_can_view_only_approved_requests_and_cannot_approve_or_reject(): void
+    public function test_procurement_prepares_proposal_for_admin_without_approving_or_creating_delivery(): void
     {
-        $pending = ReplenishmentRequest::create([
+        $secondSupplier = Supplier::create(['supplier_name' => 'Titan Distributors']);
+
+        $req = ReplenishmentRequest::create([
+            'product_id'   => $this->product->id,
+            'requested_by' => $this->staff->id,
+            'quantity'     => 25,
+            'priority'     => 'high',
+            'reason'       => 'Low shelf count after weekend rush',
+            'status'       => ReplenishmentRequest::STATUS_PENDING_PROCUREMENT,
+        ]);
+
+        // Admin CANNOT bypass Procurement review by approving or rejecting directly
+        $this->actingAs($this->admin)
+            ->post(route('admin.replenishment-requests.approve', $req))
+            ->assertSessionHasErrors('status');
+
+        $this->actingAs($this->admin)
+            ->post(route('admin.replenishment-requests.reject', $req), [
+                'decision_notes' => 'Attempting to skip Procurement',
+            ])
+            ->assertSessionHasErrors('status');
+
+        $this->assertSame(ReplenishmentRequest::STATUS_PENDING_PROCUREMENT, $req->fresh()->status);
+
+        // Procurement views the Staff request and prepares a proposal
+        $this->actingAs($this->procurement)
+            ->get(route('procurement.replenishment-requests.show', $req))
+            ->assertOk()
+            ->assertSee('Prepare Replenishment Proposal');
+
+        $expectedDate = now()->addDays(5)->toDateString();
+        $this->actingAs($this->procurement)
+            ->post(route('procurement.replenishment-requests.prepare', $req), [
+                'proposed_supplier_id'   => $secondSupplier->id,
+                'proposed_quantity'      => 20,
+                'proposed_delivery_date' => $expectedDate,
+                'procurement_notes'      => 'Titan Distributors has 20 units ready for immediate dispatch.',
+            ])
+            ->assertRedirect(route('procurement.replenishment-requests.show', $req));
+
+        $req->refresh();
+        $this->assertSame(ReplenishmentRequest::STATUS_PENDING_ADMIN, $req->status);
+        $this->assertSame($secondSupplier->id, $req->proposed_supplier_id);
+        $this->assertSame(20, $req->proposed_quantity);
+        $this->assertSame($expectedDate, $req->proposed_delivery_date?->toDateString());
+        $this->assertSame('Titan Distributors has 20 units ready for immediate dispatch.', $req->procurement_notes);
+        $this->assertSame($this->procurement->id, $req->prepared_by);
+        $this->assertNotNull($req->prepared_at);
+
+        // Preparing proposal MUST NOT create a delivery or alter stock
+        $this->assertSame(0, SupplierDelivery::count());
+        $this->assertSame(4, $this->product->fresh()->stock_quantity);
+
+        // Cannot prepare the same request twice
+        $this->actingAs($this->procurement)
+            ->post(route('procurement.replenishment-requests.prepare', $req), [
+                'proposed_supplier_id'   => $this->supplier->id,
+                'proposed_quantity'      => 15,
+                'proposed_delivery_date' => $expectedDate,
+            ])
+            ->assertSessionHasErrors('status');
+
+        // Procurement still cannot approve or reject the prepared proposal
+        $this->actingAs($this->procurement)
+            ->post(route('admin.replenishment-requests.approve', $req))
+            ->assertRedirect(route('procurement.dashboard'));
+
+        $this->actingAs($this->procurement)
+            ->post(route('admin.replenishment-requests.reject', $req), ['decision_notes' => 'No'])
+            ->assertRedirect(route('procurement.dashboard'));
+
+        // Procurement cannot schedule a delivery while awaiting Admin approval
+        $this->actingAs($this->procurement)->post(route('procurement.deliveries.store'), [
+            'replenishment_request_id' => $req->id,
+            'supplier_id'              => $secondSupplier->id,
+            'product_id'               => $this->product->id,
+            'expected_quantity'        => 20,
+            'expected_delivery_date'   => $expectedDate,
+        ])->assertSessionHasErrors('replenishment_request_id');
+        $this->assertSame(0, SupplierDelivery::count());
+    }
+
+    public function test_complete_six_stage_replenishment_workflow_end_to_end(): void
+    {
+        $altSupplier = Supplier::create(['supplier_name' => 'Peak Form Wholesale']);
+        $expectedDate = now()->addDays(4)->toDateString();
+
+        // STAGE 1: Staff submits replenishment request -> enters pending_procurement
+        $this->actingAs($this->staff)->post(route('staff.replenishment-requests.store'), [
+            'product_id' => $this->product->id,
+            'quantity'   => 30,
+            'priority'   => 'urgent',
+            'reason'     => 'Only 4 tubs remaining on gym floor.',
+        ])->assertRedirect();
+
+        $req = ReplenishmentRequest::firstOrFail();
+        $this->assertSame(ReplenishmentRequest::STATUS_PENDING_PROCUREMENT, $req->status);
+
+        // STAGE 2: Procurement reviews and forwards proposal -> pending_admin
+        $this->actingAs($this->procurement)->post(route('procurement.replenishment-requests.prepare', $req), [
+            'proposed_supplier_id'   => $altSupplier->id,
+            'proposed_quantity'      => 24,
+            'proposed_delivery_date' => $expectedDate,
+            'procurement_notes'      => 'Confirmed 2 cases (24 tubs) with Peak Form Wholesale.',
+        ])->assertRedirect(route('procurement.replenishment-requests.show', $req));
+
+        $req->refresh();
+        $this->assertSame(ReplenishmentRequest::STATUS_PENDING_ADMIN, $req->status);
+        $this->assertSame(0, SupplierDelivery::count());
+
+        // STAGE 3: Admin reviews proposal and approves -> approved
+        $this->actingAs($this->admin)
+            ->get(route('admin.replenishment-requests.show', $req))
+            ->assertOk()
+            ->assertSee('Peak Form Wholesale')
+            ->assertSee('24 units')
+            ->assertSee('Confirmed 2 cases (24 tubs) with Peak Form Wholesale.');
+
+        $this->actingAs($this->admin)->post(route('admin.replenishment-requests.approve', $req), [
+            'decision_notes' => 'Approved 24 units from Peak Form Wholesale.',
+        ])->assertRedirect(route('admin.replenishment-requests.show', $req));
+
+        $req->refresh();
+        $this->assertSame(ReplenishmentRequest::STATUS_APPROVED, $req->status);
+        $this->assertSame(24, $req->approvedQuantity());
+
+        // STAGE 4: Procurement schedules delivery preserving approved supplier & quantity
+        // Wrong supplier rejected
+        $this->actingAs($this->procurement)->post(route('procurement.deliveries.store'), [
+            'replenishment_request_id' => $req->id,
+            'supplier_id'              => $this->supplier->id,
+            'product_id'               => $this->product->id,
+            'expected_quantity'        => 24,
+            'expected_delivery_date'   => $expectedDate,
+        ])->assertSessionHasErrors('supplier_id');
+
+        // Exceeding approved proposed quantity (25 > 24, even though original Staff qty was 30) rejected
+        $this->actingAs($this->procurement)->post(route('procurement.deliveries.store'), [
+            'replenishment_request_id' => $req->id,
+            'supplier_id'              => $altSupplier->id,
+            'product_id'               => $this->product->id,
+            'expected_quantity'        => 25,
+            'expected_delivery_date'   => $expectedDate,
+        ])->assertSessionHasErrors('expected_quantity');
+
+        // Valid delivery matching approved supplier & quantity succeeds
+        $this->actingAs($this->procurement)->post(route('procurement.deliveries.store'), [
+            'replenishment_request_id' => $req->id,
+            'supplier_id'              => $altSupplier->id,
+            'product_id'               => $this->product->id,
+            'expected_quantity'        => 24,
+            'expected_delivery_date'   => $expectedDate,
+            'supplier_reference'       => 'DR-6STAGE-01',
+        ])->assertRedirect(route('procurement.deliveries.index'));
+
+        $delivery = SupplierDelivery::where('supplier_reference', 'DR-6STAGE-01')->firstOrFail();
+        $this->assertSame('Delivery Scheduled', $req->fresh()->statusLabel());
+
+        // STAGE 5: Staff verifies physical receipt (short by 4 units -> discrepancy escalated)
+        $this->actingAs($this->staff)->post(route('staff.deliveries.confirm', $delivery), [
+            'actual_received_quantity' => 20,
+            'discrepancy_notes'        => '4 tubs arrived damaged and were rejected at receiving.',
+        ])->assertRedirect(route('staff.deliveries.index'));
+
+        $delivery->refresh();
+        $this->assertSame(SupplierDelivery::STATUS_PARTIALLY_RECEIVED, $delivery->status);
+        $this->assertSame(SupplierDelivery::DISCREPANCY_OPEN, $delivery->discrepancy_status);
+        $this->assertSame(24, $this->product->fresh()->stock_quantity); // 4 initial + 20 received
+        $this->assertSame(1, InventoryTransaction::count());
+        $this->assertSame('Partially Received', $req->fresh()->statusLabel());
+
+        // STAGE 6: Admin monitors and resolves the discrepancy with documented notes
+        $this->actingAs($this->admin)->post(route('admin.deliveries.resolve-discrepancy', $delivery), [
+            'discrepancy_resolution_notes' => 'Supplier confirmed replacement of 4 damaged tubs on next drop.',
+        ])->assertRedirect(route('admin.deliveries.index'));
+
+        $delivery->refresh();
+        $this->assertSame(SupplierDelivery::DISCREPANCY_RESOLVED, $delivery->discrepancy_status);
+        $this->assertSame($this->admin->id, $delivery->discrepancy_resolved_by);
+
+        // Staff sees the full proposal & decision trail on their request view
+        $this->actingAs($this->staff)
+            ->get(route('staff.replenishment-requests.show', $req))
+            ->assertOk()
+            ->assertSee('Peak Form Wholesale')
+            ->assertSee('Approved 24 units from Peak Form Wholesale.')
+            ->assertSee('Partially Received');
+    }
+
+    public function test_procurement_can_filter_workflow_stages_and_cannot_approve_or_reject(): void
+    {
+        $pendingProc = ReplenishmentRequest::create([
             'product_id'   => $this->secondProduct->id,
             'requested_by' => $this->staff->id,
             'quantity'     => 10,
             'priority'     => 'normal',
-            'reason'       => 'Pending item',
-            'status'       => 'pending',
+            'reason'       => 'Pending procurement review item',
+            'status'       => ReplenishmentRequest::STATUS_PENDING_PROCUREMENT,
         ]);
 
         $approved = ReplenishmentRequest::create([
@@ -296,51 +507,60 @@ class ReplenishmentRequestWorkflowTest extends TestCase
             'quantity'     => 20,
             'priority'     => 'high',
             'reason'       => 'Approved item',
-            'status'       => 'approved',
+            'status'       => ReplenishmentRequest::STATUS_APPROVED,
             'reviewed_by'  => $this->admin->id,
             'reviewed_at'  => now(),
         ]);
 
         $rejected = ReplenishmentRequest::create([
-            'product_id'   => $this->secondProduct->id,
-            'requested_by' => $this->staff->id,
-            'quantity'     => 15,
-            'priority'     => 'low',
-            'reason'       => 'Rejected item',
-            'status'       => 'rejected',
-            'reviewed_by'  => $this->admin->id,
-            'reviewed_at'  => now(),
+            'product_id'     => $this->secondProduct->id,
+            'requested_by'   => $this->staff->id,
+            'quantity'       => 15,
+            'priority'       => 'low',
+            'reason'         => 'Rejected item',
+            'status'         => ReplenishmentRequest::STATUS_REJECTED,
+            'reviewed_by'    => $this->admin->id,
+            'reviewed_at'    => now(),
             'decision_notes' => 'Not needed',
         ]);
 
-        // Procurement index shows ONLY approved request
+        // Procurement index filtered by approved shows ONLY approved request
         $this->actingAs($this->procurement)
-            ->get(route('procurement.replenishment-requests.index'))
+            ->get(route('procurement.replenishment-requests.index', ['status' => 'approved']))
             ->assertOk()
             ->assertSee('Whey Isolate 5lb')
             ->assertDontSee('Micronized Creatine');
 
-        // Procurement show allows approved, blocks pending & rejected
+        // Procurement index filtered by pending_procurement shows Staff's new request
+        $this->actingAs($this->procurement)
+            ->get(route('procurement.replenishment-requests.index', ['status' => 'pending_procurement']))
+            ->assertOk()
+            ->assertSee('Micronized Creatine')
+            ->assertDontSee('Whey Isolate 5lb');
+
+        // Procurement can view pending_procurement, approved, and rejected requests
         $this->actingAs($this->procurement)
             ->get(route('procurement.replenishment-requests.show', $approved))
             ->assertOk()
             ->assertSee('Whey Isolate 5lb');
 
         $this->actingAs($this->procurement)
-            ->get(route('procurement.replenishment-requests.show', $pending))
-            ->assertForbidden();
+            ->get(route('procurement.replenishment-requests.show', $pendingProc))
+            ->assertOk()
+            ->assertSee('Prepare Replenishment Proposal');
 
         $this->actingAs($this->procurement)
             ->get(route('procurement.replenishment-requests.show', $rejected))
-            ->assertForbidden();
+            ->assertOk()
+            ->assertSee('Not needed');
 
         // Procurement cannot approve or reject requests
         $this->actingAs($this->procurement)
-            ->post(route('admin.replenishment-requests.approve', $pending))
+            ->post(route('admin.replenishment-requests.approve', $pendingProc))
             ->assertRedirect(route('procurement.dashboard'));
 
         $this->actingAs($this->procurement)
-            ->post(route('admin.replenishment-requests.reject', $pending), ['decision_notes' => 'No'])
+            ->post(route('admin.replenishment-requests.reject', $pendingProc), ['decision_notes' => 'No'])
             ->assertRedirect(route('procurement.dashboard'));
     }
 

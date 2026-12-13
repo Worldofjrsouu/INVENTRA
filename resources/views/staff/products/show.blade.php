@@ -33,10 +33,6 @@
                 <td style="padding: 14px 0; color: var(--text-dark); font-weight: 600; text-align: right;">{{ $product->supplier->supplier_name ?? 'N/A' }}</td>
             </tr>
             <tr style="border-bottom: 1px solid var(--border);">
-                <td style="padding: 14px 0; color: var(--text-muted); font-weight: 600;">Selling Price</td>
-                <td style="padding: 14px 0; color: #16a34a; font-weight: 700; font-size: 16px; text-align: right;">₱{{ number_format($product->selling_price, 2) }}</td>
-            </tr>
-            <tr style="border-bottom: 1px solid var(--border);">
                 <td style="padding: 14px 0; color: var(--text-muted); font-weight: 600;">Stock Quantity</td>
                 <td style="padding: 14px 0; text-align: right;">
                     <span style="display: inline-block; padding: 4px 12px; border-radius: 6px; font-weight: 700; font-size: 13px; background: {{ $product->stock_quantity <= $product->low_stock_threshold ? '#fee2e2' : '#dcfce7' }}; color: {{ $product->stock_quantity <= $product->low_stock_threshold ? '#dc2626' : '#15803d' }};">

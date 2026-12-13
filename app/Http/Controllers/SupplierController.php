@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Supplier;
+use App\Models\SupplierRecommendation;
 use App\Services\SupplierProfileService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Schema;
@@ -21,8 +22,11 @@ class SupplierController extends Controller
             ->get();
 
         $archivedCount = Supplier::onlyTrashed()->count();
+        $pendingRecommendationsCount = Schema::hasTable('supplier_recommendations')
+            ? SupplierRecommendation::where('status', SupplierRecommendation::STATUS_PENDING)->count()
+            : 0;
 
-        return view('suppliers.index', compact('suppliers', 'tab', 'archivedCount'));
+        return view('suppliers.index', compact('suppliers', 'tab', 'archivedCount', 'pendingRecommendationsCount'));
     }
 
     /**
@@ -45,6 +49,14 @@ class SupplierController extends Controller
             'email' => 'nullable|email|max:255',
             'address' => 'nullable|string|max:255',
         ]);
+
+        if (SupplierRecommendation::findExistingSupplierByName($validated['supplier_name'])) {
+            return back()
+                ->withInput()
+                ->withErrors([
+                    'supplier_name' => 'A supplier with this name already exists (active or archived).',
+                ]);
+        }
 
         Supplier::create($validated);
 

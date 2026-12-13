@@ -8,10 +8,10 @@
     <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 14px; margin-bottom: 22px;">
         <div>
             <h1 style="margin: 0 0 4px; color: var(--text-dark);">Replenishment Requests</h1>
-            <p style="margin: 0; font-size: 14px; color: var(--text-muted);">Review, approve, or reject Inventory Staff replenishment requests before Procurement coordinates supplier deliveries.</p>
+            <p style="margin: 0; font-size: 14px; color: var(--text-muted);">Review Procurement-prepared replenishment proposals, give final approval or rejection, and monitor delivery fulfillment.</p>
         </div>
-        <a href="{{ route('admin.replenishment-requests.index', ['status' => 'pending']) }}" style="display: inline-flex; align-items: center; gap: 7px; background: #2563eb; color: #ffffff; padding: 10px 16px; border-radius: 9px; text-decoration: none; font-weight: 700; font-size: 13.5px;">
-            <i data-lucide="clock" style="width: 16px; height: 16px;"></i> Pending Approvals ({{ $stats['pending'] }})
+        <a href="{{ route('admin.replenishment-requests.index', ['status' => 'pending_admin']) }}" style="display: inline-flex; align-items: center; gap: 7px; background: #2563eb; color: #ffffff; padding: 10px 16px; border-radius: 9px; text-decoration: none; font-weight: 700; font-size: 13.5px;">
+            <i data-lucide="clock" style="width: 16px; height: 16px;"></i> Pending Admin Approval ({{ $stats['pending_admin'] ?? $stats['pending'] }})
         </a>
     </div>
 
@@ -29,8 +29,12 @@
         <!-- STATS -->
         <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 14px; margin-bottom: 20px;">
             <div class="card" style="background: var(--card-bg); padding: 18px; border: 1px solid var(--border); border-radius: 12px;">
-                <div style="font-size: 12px; font-weight: 700; text-transform: uppercase; color: var(--text-muted);">Pending Approvals</div>
-                <div style="font-size: 28px; font-weight: 800; color: #b45309; margin-top: 4px;">{{ $stats['pending'] }}</div>
+                <div style="font-size: 12px; font-weight: 700; text-transform: uppercase; color: var(--text-muted);">Pending Admin Approval</div>
+                <div style="font-size: 28px; font-weight: 800; color: #b45309; margin-top: 4px;">{{ $stats['pending_admin'] ?? $stats['pending'] }}</div>
+            </div>
+            <div class="card" style="background: var(--card-bg); padding: 18px; border: 1px solid var(--border); border-radius: 12px;">
+                <div style="font-size: 12px; font-weight: 700; text-transform: uppercase; color: var(--text-muted);">With Procurement</div>
+                <div style="font-size: 28px; font-weight: 800; color: #2563eb; margin-top: 4px;">{{ $stats['pending_procurement'] ?? 0 }}</div>
             </div>
             <div class="card" style="background: var(--card-bg); padding: 18px; border: 1px solid var(--border); border-radius: 12px;">
                 <div style="font-size: 12px; font-weight: 700; text-transform: uppercase; color: var(--text-muted);">Approved</div>
@@ -48,7 +52,8 @@
                 <label for="status" style="display: block; font-size: 12px; font-weight: 700; color: var(--text-muted); margin-bottom: 5px;">Status</label>
                 <select id="status" name="status" style="padding: 9px 12px; border: 1px solid var(--border); border-radius: 8px; background: var(--input-bg); color: var(--text-dark);">
                     <option value="all" {{ $statusFilter === 'all' ? 'selected' : '' }}>All</option>
-                    <option value="pending" {{ $statusFilter === 'pending' ? 'selected' : '' }}>Pending</option>
+                    <option value="pending_admin" {{ in_array($statusFilter, ['pending', 'pending_admin'], true) ? 'selected' : '' }}>Pending Admin Approval</option>
+                    <option value="pending_procurement" {{ $statusFilter === 'pending_procurement' ? 'selected' : '' }}>Pending Procurement Review</option>
                     <option value="approved" {{ $statusFilter === 'approved' ? 'selected' : '' }}>Approved</option>
                     <option value="rejected" {{ $statusFilter === 'rejected' ? 'selected' : '' }}>Rejected</option>
                 </select>
@@ -126,9 +131,12 @@
                                     <div style="font-size: 12px; color: var(--text-muted);">{{ $req->created_at?->format('M d, Y') }}</div>
                                 </td>
                                 <td style="padding: 13px 16px;">
-                                    <strong>{{ $req->quantity }}</strong>
+                                    <strong>{{ $req->approvedQuantity() }}</strong>
+                                    @if($req->proposed_quantity !== null && $req->proposed_quantity !== $req->quantity)
+                                        <div style="font-size: 11.5px; color: var(--text-muted);">Staff req: {{ $req->quantity }}</div>
+                                    @endif
                                     @if($req->isApproved())
-                                        <div style="font-size: 12px; color: var(--text-muted);">Scheduled: {{ $req->plannedDeliveryQuantity() }}/{{ $req->quantity }}</div>
+                                        <div style="font-size: 12px; color: var(--text-muted);">Scheduled: {{ $req->plannedDeliveryQuantity() }}/{{ $req->approvedQuantity() }}</div>
                                     @endif
                                 </td>
                                 <td style="padding: 13px 16px;">
@@ -156,8 +164,8 @@
                                     {{ $req->reviewer?->name ?? '—' }}
                                 </td>
                                 <td style="padding: 13px 16px;">
-                                    <a href="{{ route('admin.replenishment-requests.show', $req) }}" style="display: inline-flex; align-items: center; gap: 5px; padding: 6px 12px; border-radius: 7px; background: {{ $req->isPending() ? '#2563eb' : '#eff6ff' }}; color: {{ $req->isPending() ? '#ffffff' : '#2563eb' }}; text-decoration: none; font-size: 13px; font-weight: 700;">
-                                        {{ $req->isPending() ? 'Review' : 'View' }}
+                                    <a href="{{ route('admin.replenishment-requests.show', $req) }}" style="display: inline-flex; align-items: center; gap: 5px; padding: 6px 12px; border-radius: 7px; background: {{ $req->isPendingAdmin() ? '#2563eb' : '#eff6ff' }}; color: {{ $req->isPendingAdmin() ? '#ffffff' : '#2563eb' }}; text-decoration: none; font-size: 13px; font-weight: 700;">
+                                        {{ $req->isPendingAdmin() ? 'Review Proposal' : 'View' }}
                                     </a>
                                 </td>
                             </tr>

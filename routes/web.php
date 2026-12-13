@@ -8,7 +8,6 @@ use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\ProductController;
 use App\Http\Controllers\SupplierController;
 use App\Http\Controllers\InventoryController;
-use App\Http\Controllers\InventoryReviewController;
 use App\Http\Controllers\ReportController;
 use App\Http\Controllers\SettingController;
 use App\Http\Controllers\LandingController;
@@ -16,11 +15,11 @@ use App\Http\Controllers\StaffManagementController;
 use App\Http\Controllers\AdminAuthorizationCodeController;
 use App\Http\Controllers\AdminDeliveryController;
 use App\Http\Controllers\AdminReplenishmentRequestController;
+use App\Http\Controllers\AdminSupplierRecommendationController;
 
 use App\Http\Controllers\Staff\DashboardController            as StaffDashboardController;
 use App\Http\Controllers\Staff\ProductController              as StaffProductController;
 use App\Http\Controllers\Staff\InventoryController            as StaffInventoryController;
-use App\Http\Controllers\Staff\InventoryReviewController      as StaffInventoryReviewController;
 use App\Http\Controllers\Staff\SupplierController             as StaffSupplierController;
 use App\Http\Controllers\Staff\AccountController              as StaffAccountController;
 use App\Http\Controllers\Staff\DeliveryController             as StaffDeliveryController;
@@ -29,6 +28,7 @@ use App\Http\Controllers\Staff\ReplenishmentRequestController as StaffReplenishm
 use App\Http\Controllers\Procurement\DashboardController            as ProcurementDashboardController;
 use App\Http\Controllers\Procurement\ProductController              as ProcurementProductController;
 use App\Http\Controllers\Procurement\SupplierController             as ProcurementSupplierController;
+use App\Http\Controllers\Procurement\SupplierRecommendationController as ProcurementSupplierRecommendationController;
 use App\Http\Controllers\Procurement\ReportController               as ProcurementReportController;
 use App\Http\Controllers\Procurement\AccountController              as ProcurementAccountController;
 use App\Http\Controllers\Procurement\DeliveryController             as ProcurementDeliveryController;
@@ -115,6 +115,19 @@ Route::middleware(['auth', 'admin'])->group(function () {
     Route::patch('/suppliers/{id}/restore', [SupplierController::class, 'restore'])
         ->name('suppliers.restore');
 
+    // SUPPLIER RECOMMENDATIONS (Admin Review, Approval & Rejection)
+    Route::get('/admin/supplier-recommendations', [AdminSupplierRecommendationController::class, 'index'])
+        ->name('admin.supplier-recommendations.index');
+
+    Route::get('/admin/supplier-recommendations/{supplierRecommendation}', [AdminSupplierRecommendationController::class, 'show'])
+        ->name('admin.supplier-recommendations.show');
+
+    Route::post('/admin/supplier-recommendations/{supplierRecommendation}/approve', [AdminSupplierRecommendationController::class, 'approve'])
+        ->name('admin.supplier-recommendations.approve');
+
+    Route::post('/admin/supplier-recommendations/{supplierRecommendation}/reject', [AdminSupplierRecommendationController::class, 'reject'])
+        ->name('admin.supplier-recommendations.reject');
+
     // INVENTORY
     Route::get('/inventory', [InventoryController::class, 'index'])
         ->name('inventory.index');
@@ -127,17 +140,6 @@ Route::middleware(['auth', 'admin'])->group(function () {
 
     Route::post('/inventory/adjust', [InventoryController::class, 'adjust'])
         ->name('inventory.adjust');
-
-    // WEEKLY PHYSICAL INVENTORY REVIEWS (Admin)
-    Route::get('/inventory/reviews', [InventoryReviewController::class, 'index'])
-        ->name('inventory.reviews.index');
-
-    Route::post('/inventory/reviews', [InventoryReviewController::class, 'store'])
-        ->name('inventory.reviews.store');
-
-    // OBSOLETE SALES ROUTES (Redirected to Inventory Management)
-    Route::redirect('/sales', '/inventory');
-    Route::redirect('/sales/{any}', '/inventory')->where('any', '.*');
 
     // SUPPLIER DELIVERY MONITORING OVERSIGHT (Admin Read-Only Oversight & Discrepancy Resolution)
     Route::get('/deliveries', [AdminDeliveryController::class, 'index'])
@@ -238,17 +240,6 @@ Route::middleware(['auth', 'staff'])
         Route::post('/inventory/adjust', [StaffInventoryController::class, 'adjust'])
             ->name('inventory.adjust');
 
-        // WEEKLY PHYSICAL INVENTORY REVIEWS (Staff)
-        Route::get('/inventory/reviews', [StaffInventoryReviewController::class, 'index'])
-            ->name('inventory.reviews.index');
-
-        Route::post('/inventory/reviews', [StaffInventoryReviewController::class, 'store'])
-            ->name('inventory.reviews.store');
-
-        // OBSOLETE STAFF SALES ROUTES (Redirected to Staff Inventory Management)
-        Route::redirect('/sales', '/staff/inventory');
-        Route::redirect('/sales/{any}', '/staff/inventory')->where('any', '.*');
-
         // STAFF SUPPLIER DELIVERIES (Physical Verification & Stock-In Receipt Confirmation)
         Route::get('/deliveries', [StaffDeliveryController::class, 'index'])
             ->name('deliveries.index');
@@ -316,19 +307,44 @@ Route::middleware(['auth', 'procurement'])
         Route::get('/products/{product}', [ProcurementProductController::class, 'show'])
             ->name('products.show');
 
-        // SUPPLIERS (READ-ONLY DIRECTORY & PROFILE — MASTER CRUD IS ADMIN-ONLY)
+        // SUPPLIERS (VIEW & CONTACT/COORDINATION EDIT ONLY — CREATION/IDENTITY/ARCHIVE/RESTORE ARE ADMIN-ONLY)
         Route::get('/suppliers', [ProcurementSupplierController::class, 'index'])
             ->name('suppliers.index');
+
+        Route::get('/suppliers/create', [ProcurementSupplierController::class, 'create'])
+            ->name('suppliers.create');
+
+        Route::post('/suppliers', [ProcurementSupplierController::class, 'store'])
+            ->name('suppliers.store');
 
         Route::get('/suppliers/{supplier}', [ProcurementSupplierController::class, 'show'])
             ->name('suppliers.show');
 
-        // APPROVED REPLENISHMENT REQUESTS (Procurement Read-Only Queue for Delivery Coordination)
+        Route::get('/suppliers/{supplier}/edit', [ProcurementSupplierController::class, 'edit'])
+            ->name('suppliers.edit');
+
+        Route::put('/suppliers/{supplier}', [ProcurementSupplierController::class, 'update'])
+            ->name('suppliers.update');
+
+        // SUPPLIER RECOMMENDATIONS (Submit New Supplier Proposals for Admin Review)
+        Route::get('/supplier-recommendations', [ProcurementSupplierRecommendationController::class, 'index'])
+            ->name('supplier-recommendations.index');
+
+        Route::get('/supplier-recommendations/create', [ProcurementSupplierRecommendationController::class, 'create'])
+            ->name('supplier-recommendations.create');
+
+        Route::post('/supplier-recommendations', [ProcurementSupplierRecommendationController::class, 'store'])
+            ->name('supplier-recommendations.store');
+
+        // REPLENISHMENT REQUESTS (Procurement Proposal Preparation & Approved Delivery Coordination)
         Route::get('/replenishment-requests', [ProcurementReplenishmentRequestController::class, 'index'])
             ->name('replenishment-requests.index');
 
         Route::get('/replenishment-requests/{replenishmentRequest}', [ProcurementReplenishmentRequestController::class, 'show'])
             ->name('replenishment-requests.show');
+
+        Route::post('/replenishment-requests/{replenishmentRequest}/prepare', [ProcurementReplenishmentRequestController::class, 'prepare'])
+            ->name('replenishment-requests.prepare');
 
         // SUPPLIER DELIVERY MONITORING (Coordination & Tracking — Cannot Confirm Stock-In)
         Route::get('/deliveries', [ProcurementDeliveryController::class, 'index'])

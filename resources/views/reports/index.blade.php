@@ -67,8 +67,7 @@
         html.dark .stat-card h2, body.dark-mode .stat-card h2,
         html.dark .filter-title, body.dark-mode .filter-title,
         html.dark .empty-state strong, body.dark-mode .empty-state strong,
-        html.dark .low-stock-item strong, body.dark-mode .low-stock-item strong,
-        html.dark .customer-name, body.dark-mode .customer-name {
+        html.dark .low-stock-item strong, body.dark-mode .low-stock-item strong {
             color: #f8fafc !important;
         }
 
@@ -436,21 +435,6 @@
             font-weight: 800;
         }
 
-        .customer-name {
-            color: var(--navy);
-            font-weight: 700;
-        }
-
-        .payment-badge {
-            display: inline-block;
-            padding: 6px 10px;
-            background: #eff6ff;
-            color: #1d4ed8;
-            border-radius: 20px;
-            font-size: 12px;
-            font-weight: 800;
-        }
-
         .amount {
             color: var(--success);
             font-weight: 800;
@@ -796,7 +780,7 @@
     <div class="header">
         <div>
             <h1>📊 Supplement Management Reports</h1>
-            <p>Inventory health, stock valuation, replenishment tracking, and shelf-life monitoring.</p>
+            <p>Inventory health, stock levels, replenishment tracking, and shelf-life monitoring.</p>
         </div>
 
         <div class="actions">
@@ -910,15 +894,15 @@
         </div>
 
         <div class="stat-card">
-            <h3>Inventory Cost Value</h3>
-            <h2>₱{{ number_format($totalInventoryCost, 2) }}</h2>
-            <p>Acquisition cost of current on-hand stock</p>
+            <h3>Active Suppliers</h3>
+            <h2>{{ number_format($totalSuppliers) }}</h2>
+            <p>Registered supplement distributors</p>
         </div>
 
-        <div class="stat-card" style="border-left-color: #d97706;">
-            <h3>Expiring Soon ({{ $expirationAlertDays ?? 60 }} Days)</h3>
-            <h2 style="color: #d97706;">{{ number_format($expiringSoonCount ?? 0) }}</h2>
-            <p>In-stock supplements within expiration alert window</p>
+        <div class="stat-card" style="border-left-color: {{ ($expiringSoonCount ?? 0) > 0 ? '#d97706' : '#16a34a' }};">
+            <h3>Expiring Soon (60 Days)</h3>
+            <h2 style="color: {{ ($expiringSoonCount ?? 0) > 0 ? '#d97706' : '#16a34a' }};">{{ number_format($expiringSoonCount ?? 0) }}</h2>
+            <p>{{ ($expiringSoonCount ?? 0) > 0 ? 'Active supplements expiring within 60 days' : 'No supplements expiring within 60 days' }}</p>
         </div>
 
     </div>
@@ -969,7 +953,6 @@
                             <th>Category</th>
                             <th>Products</th>
                             <th>Total Units</th>
-                            <th>Inventory Value</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -980,11 +963,10 @@
                                 </td>
                                 <td>{{ number_format($cat->count) }}</td>
                                 <td>{{ number_format($cat->total_units) }}</td>
-                                <td>₱{{ number_format($cat->total_value, 2) }}</td>
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="4" class="empty-state">
+                                <td colspan="3" class="empty-state">
                                     <strong>No category data available.</strong>
                                 </td>
                             </tr>
@@ -1046,7 +1028,6 @@
                         <th>Category</th>
                         <th>Current Stock</th>
                         <th>Low Stock Threshold</th>
-                        <th>Purchase Price</th>
                         <th>Status</th>
                     </tr>
                 </thead>
@@ -1061,7 +1042,6 @@
                                 </strong>
                             </td>
                             <td style="color: #64748b;">{{ $product->low_stock_threshold ?? '—' }}</td>
-                            <td>₱{{ number_format($product->purchase_price ?? 0, 2) }}</td>
                             <td>
                                 @if ($product->stock_quantity <= 0)
                                     <span style="display: inline-block; padding: 4px 10px; border-radius: 20px; font-size: 13px; font-weight: 800; background: #fee2e2; color: #dc2626;">Out of Stock</span>
@@ -1072,7 +1052,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="6" class="empty-state">
+                            <td colspan="5" class="empty-state">
                                 <strong>✓ All supplements have sufficient stock!</strong>
                                 No products currently require restocking.
                             </td>
@@ -1087,7 +1067,7 @@
     <div class="panel">
         <div class="panel-header">
             <h2>📅 Shelf-Life & Expiration Monitoring</h2>
-            <span class="badge" style="background: #fef3c7; color: #b45309;">Expiring within {{ $expirationAlertDays ?? 60 }} days or already expired</span>
+            <span class="badge" style="background: #fef3c7; color: #b45309;">Expiring within 60 days or already expired</span>
         </div>
 
         <div class="table-wrapper">
@@ -1139,7 +1119,7 @@
                         <tr>
                             <td colspan="6" class="empty-state">
                                 <strong>✓ No expiration concerns!</strong>
-                                No supplements are expiring within the next {{ $expirationAlertDays ?? 60 }} days.
+                                No supplements are expiring within the next 60 days.
                             </td>
                         </tr>
                     @endforelse
@@ -1197,21 +1177,11 @@
                             <td>
                                 @if($tx->transaction_type === 'stock_in')
                                     <span style="display: inline-block; padding: 4px 10px; border-radius: 20px; font-size: 13px; font-weight: 800; background: #dcfce7; color: #16a34a;">+ Stock In</span>
-                                @elseif($tx->transaction_type === 'adjustment')
-                                    <span style="display: inline-block; padding: 4px 10px; border-radius: 20px; font-size: 13px; font-weight: 800; background: #fef3c7; color: #b45309;">± Adjustment</span>
                                 @else
                                     <span style="display: inline-block; padding: 4px 10px; border-radius: 20px; font-size: 13px; font-weight: 800; background: #fee2e2; color: #dc2626;">- Stock Out</span>
                                 @endif
                             </td>
-                            <td>
-                                @if($tx->transaction_type === 'adjustment' && $tx->quantity_before !== null && $tx->quantity_after !== null)
-                                    @php $delta = $tx->signedDelta(); @endphp
-                                    <strong>{{ $delta >= 0 ? '+' : '' }}{{ number_format($delta) }} units</strong>
-                                    <span style="display: block; font-size: 11px; color: var(--muted);">({{ $tx->quantity_before }} → {{ $tx->quantity_after }})</span>
-                                @else
-                                    <strong>{{ number_format($tx->quantity) }} units</strong>
-                                @endif
-                            </td>
+                            <td><strong>{{ number_format($tx->quantity) }} units</strong></td>
                             <td>
                                 {{ $tx->user?->name ?? 'System' }}
                                 @if(!empty($tx->user?->role))
@@ -1261,7 +1231,6 @@
                         <th>Supplier</th>
                         <th>Stock Qty</th>
                         <th>Threshold</th>
-                        <th>Purchase Price</th>
                         <th>Expiration Date</th>
                         <th>Stock Status</th>
                     </tr>
@@ -1291,7 +1260,6 @@
                             <td style="color: var(--muted); font-size: 14px;">{{ $product->supplier?->supplier_name ?? 'Unassigned' }}</td>
                             <td><strong>{{ number_format($product->stock_quantity) }}</strong></td>
                             <td style="color: var(--muted);">{{ $product->low_stock_threshold ?? '—' }}</td>
-                            <td>₱{{ number_format($product->purchase_price ?? 0, 2) }}</td>
                             <td style="white-space: nowrap; color: var(--muted);">
                                 {{ $product->expiration_date ? \Carbon\Carbon::parse($product->expiration_date)->format('M d, Y') : '—' }}
                             </td>
@@ -1310,7 +1278,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="10" class="empty-state">
+                            <td colspan="8" class="empty-state">
                                 <strong>No supplements found for the active filters.</strong>
                                 @if($selectedCategory !== 'all' || !empty($search))
                                     Try adjusting your search or <a href="{{ route('reports.index') }}" style="color: var(--primary); font-weight: 700;">clear all filters</a>.
@@ -1332,7 +1300,7 @@
 </div>
 
     <!-- Lucide Icons & Theme Script -->
-    <script src="https://unpkg.com/lucide@latest"></script>
+    <script src="{{ asset('js/lucide.min.js') }}"></script>
     <script>
         function applyAppTheme(theme) {
             const isDark = theme === 'dark';

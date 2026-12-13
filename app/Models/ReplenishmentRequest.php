@@ -8,9 +8,11 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class ReplenishmentRequest extends Model
 {
-    public const STATUS_PENDING  = 'pending';
-    public const STATUS_APPROVED = 'approved';
-    public const STATUS_REJECTED = 'rejected';
+    public const STATUS_PENDING_PROCUREMENT = 'pending_procurement';
+    public const STATUS_PENDING_ADMIN       = 'pending_admin';
+    public const STATUS_PENDING             = 'pending'; // Legacy compatibility alias
+    public const STATUS_APPROVED            = 'approved';
+    public const STATUS_REJECTED            = 'rejected';
 
     public const PRIORITY_LOW    = 'low';
     public const PRIORITY_NORMAL = 'normal';
@@ -19,9 +21,17 @@ class ReplenishmentRequest extends Model
 
     /** @var list<string> */
     public const STATUSES = [
+        self::STATUS_PENDING_PROCUREMENT,
+        self::STATUS_PENDING_ADMIN,
         self::STATUS_PENDING,
         self::STATUS_APPROVED,
         self::STATUS_REJECTED,
+    ];
+
+    /** @var list<string> */
+    public const ADMIN_REVIEWABLE_STATUSES = [
+        self::STATUS_PENDING_ADMIN,
+        self::STATUS_PENDING,
     ];
 
     /** @var list<string> */
@@ -36,6 +46,12 @@ class ReplenishmentRequest extends Model
         'product_id',
         'requested_by',
         'quantity',
+        'proposed_supplier_id',
+        'proposed_quantity',
+        'proposed_delivery_date',
+        'procurement_notes',
+        'prepared_by',
+        'prepared_at',
         'priority',
         'reason',
         'status',
@@ -47,8 +63,11 @@ class ReplenishmentRequest extends Model
     protected function casts(): array
     {
         return [
-            'quantity'    => 'integer',
-            'reviewed_at' => 'datetime',
+            'quantity'               => 'integer',
+            'proposed_quantity'      => 'integer',
+            'proposed_delivery_date' => 'date',
+            'prepared_at'            => 'datetime',
+            'reviewed_at'            => 'datetime',
         ];
     }
 
@@ -62,6 +81,16 @@ class ReplenishmentRequest extends Model
         return $this->belongsTo(User::class, 'requested_by');
     }
 
+    public function proposedSupplier(): BelongsTo
+    {
+        return $this->belongsTo(Supplier::class, 'proposed_supplier_id')->withTrashed();
+    }
+
+    public function preparer(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'prepared_by');
+    }
+
     public function reviewer(): BelongsTo
     {
         return $this->belongsTo(User::class, 'reviewed_by');
@@ -72,9 +101,19 @@ class ReplenishmentRequest extends Model
         return $this->hasMany(SupplierDelivery::class, 'replenishment_request_id');
     }
 
+    public function isPendingProcurement(): bool
+    {
+        return $this->status === self::STATUS_PENDING_PROCUREMENT;
+    }
+
+    public function isPendingAdmin(): bool
+    {
+        return in_array($this->status, self::ADMIN_REVIEWABLE_STATUSES, true);
+    }
+
     public function isPending(): bool
     {
-        return $this->status === self::STATUS_PENDING;
+        return $this->isPendingProcurement() || $this->isPendingAdmin();
     }
 
     public function isApproved(): bool
@@ -85,6 +124,15 @@ class ReplenishmentRequest extends Model
     public function isRejected(): bool
     {
         return $this->status === self::STATUS_REJECTED;
+    }
+
+    /**
+     * Authoritative quantity used for delivery scheduling and receipt validation:
+     * uses Procurement's proposed (and Admin-approved) quantity when present, falling back to Staff's requested quantity.
+     */
+    public function approvedQuantity(): int
+    {
+        return (int) ($this->proposed_quantity ?? $this->quantity);
     }
 
     public function receivedDeliveryQuantity(): int
@@ -124,12 +172,12 @@ class ReplenishmentRequest extends Model
 
     public function remainingPlannedQuantity(): int
     {
-        return max(0, (int) $this->quantity - $this->plannedDeliveryQuantity());
+        return max(0, $this->approvedQuantity() - $this->plannedDeliveryQuantity());
     }
 
     public function remainingToReceiveQuantity(): int
     {
-        return max(0, (int) $this->quantity - $this->receivedDeliveryQuantity());
+        return max(0, $this->approvedQuantity() - $this->receivedDeliveryQuantity());
     }
 
     public function isFullyScheduled(): bool
@@ -139,7 +187,7 @@ class ReplenishmentRequest extends Model
 
     public function isCompletedByDeliveries(): bool
     {
-        return $this->isApproved() && $this->receivedDeliveryQuantity() >= (int) $this->quantity;
+        return $this->isApproved() && $this->receivedDeliveryQuantity() >= $this->approvedQuantity();
     }
 
     public function fulfillmentStatusLabel(): string
@@ -148,27 +196,30 @@ class ReplenishmentRequest extends Model
             return $this->statusLabel();
         }
 
+        $target = $this->approvedQuantity();
         $received = $this->receivedDeliveryQuantity();
-        if ($received >= (int) $this->quantity) {
-            return 'Fulfilled';
+        if ($received >= $target) {
+            return 'Completed';
         }
         if ($received > 0) {
-            return 'Partially Fulfilled';
+            return 'Partially Received';
         }
         if ($this->openPlannedDeliveryQuantity() > 0) {
-            return 'In Progress';
+            return 'Delivery Scheduled';
         }
 
-        return 'Awaiting Coordination';
+        return 'Approved';
     }
 
     public function statusLabel(): string
     {
         return match ($this->status) {
-            self::STATUS_PENDING  => 'Pending Approval',
-            self::STATUS_APPROVED => 'Approved',
-            self::STATUS_REJECTED => 'Rejected',
-            default               => ucfirst((string) $this->status),
+            self::STATUS_PENDING_PROCUREMENT => 'Pending Procurement Review',
+            self::STATUS_PENDING_ADMIN,
+            self::STATUS_PENDING             => 'Pending Admin Approval',
+            self::STATUS_APPROVED            => $this->fulfillmentStatusLabel(),
+            self::STATUS_REJECTED            => 'Rejected',
+            default                          => ucfirst((string) $this->status),
         };
     }
 

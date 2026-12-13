@@ -16,15 +16,20 @@ class DashboardController extends Controller
         $actionQueue = $queueService->forAdmin();
         $metrics = $inventoryService->getMetrics();
 
-        $totalProducts       = $metrics['totalProducts'];
-        $totalSuppliers      = $metrics['totalSuppliers'];
-        $totalStockUnits     = $metrics['totalStockUnits'];
-        $lowStockProducts    = $metrics['lowStockCount'];
-        $outOfStockCount     = $metrics['outOfStockCount'];
-        $expiredCount        = $metrics['expiredCount'];
-        $inventoryValue      = $metrics['totalCostValue'];
-        $expiringSoonCount   = $metrics['expiringSoonCount'];
-        $expirationAlertDays = $metrics['expirationAlertDays'];
+        $totalProducts     = $metrics['totalProducts'];
+        $totalSuppliers    = $metrics['totalSuppliers'];
+        $totalStockUnits   = $metrics['totalStockUnits'];
+        $lowStockProducts  = $metrics['lowStockCount'];
+        $outOfStockCount   = $metrics['outOfStockCount'];
+        $expiredCount          = $metrics['expiredCount'];
+        $pendingRequestsCount  = $queueService->pendingRequestCount();
+        $today                 = Carbon::today()->toDateString();
+        $sixtyDaysOut      = Carbon::today()->addDays(60)->toDateString();
+        $expiringSoonCount = Product::query()
+            ->whereNotNull('expiration_date')
+            ->whereDate('expiration_date', '>=', $today)
+            ->whereDate('expiration_date', '<=', $sixtyDaysOut)
+            ->count();
 
         // Recently registered / cataloged supplements
         $recentProducts = Product::with(['supplier', 'category'])->latest()->take(6)->get();
@@ -53,9 +58,8 @@ class DashboardController extends Controller
             'lowStockProducts',
             'outOfStockCount',
             'expiredCount',
-            'inventoryValue',
+            'pendingRequestsCount',
             'expiringSoonCount',
-            'expirationAlertDays',
             'recentProducts',
             'criticalStockList',
             'authorizationCodes',

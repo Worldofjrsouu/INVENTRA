@@ -72,7 +72,7 @@
                 </a>
                 <a href="{{ route('procurement.replenishment-requests.index') }}" class="app-nav-link {{ request()->routeIs('procurement.replenishment-requests.*') ? 'active' : '' }}">
                     <i data-lucide="clipboard-check" class="app-nav-icon"></i>
-                    <span>Approved Requests</span>
+                    <span>Replenishment Requests</span>
                 </a>
                 <a href="{{ route('procurement.deliveries.index') }}" class="app-nav-link {{ request()->routeIs('procurement.deliveries.*') ? 'active' : '' }}">
                     <i data-lucide="package-check" class="app-nav-icon"></i>
@@ -83,8 +83,8 @@
                     <span>Reports</span>
                 </a>
                 <a href="{{ route('procurement.account.index') }}" class="app-nav-link {{ request()->routeIs('procurement.account.*') || request()->routeIs('procurement.settings.*') ? 'active' : '' }}">
-                    <i data-lucide="user-cog" class="app-nav-icon"></i>
-                    <span>Own Account</span>
+                    <i data-lucide="settings" class="app-nav-icon"></i>
+                    <span>Settings</span>
                 </a>
             </nav>
         @else

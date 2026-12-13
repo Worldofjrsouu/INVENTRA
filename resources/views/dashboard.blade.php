@@ -58,8 +58,7 @@
         html.dark .section h2, body.dark-mode .section h2,
         html.dark .card h2, body.dark-mode .card h2,
         html.dark .user-details p, body.dark-mode .user-details p,
-        html.dark .product-name, body.dark-mode .product-name,
-        html.dark .customer-name, body.dark-mode .customer-name {
+        html.dark .product-name, body.dark-mode .product-name {
             color: #f8fafc !important;
         }
 
@@ -79,8 +78,7 @@
         html.dark .section-header h2, body.dark-mode .section-header h2,
         html.dark .header h1, body.dark-mode .header h1,
         html.dark .user-details p, body.dark-mode .user-details p,
-        html.dark .product-name, body.dark-mode .product-name,
-        html.dark .customer-name, body.dark-mode .customer-name {
+        html.dark .product-name, body.dark-mode .product-name {
             color: #f8fafc !important;
         }
 
@@ -162,7 +160,6 @@
             color: #94a3b8;
         }
 
-        html.dark .sale-date, body.dark-mode .sale-date,
         html.dark .empty, body.dark-mode .empty {
             color: #94a3b8 !important;
         }
@@ -559,7 +556,7 @@
             color: #94a3b8;
         }
 
-        /* RECENT SALES & SECTIONS */
+        /* DASHBOARD SECTIONS */
 
         .section {
             background: white;
@@ -612,7 +609,7 @@
             white-space: normal;
         }
 
-        .sales-badge {
+        .count-badge {
             background: var(--primary-light);
             color: var(--primary);
             padding: 8px 13px;
@@ -697,25 +694,6 @@
 
         tbody tr:last-child td {
             border-bottom: none;
-        }
-
-        .sale-id {
-            color: var(--primary);
-            font-weight: 700;
-        }
-
-        .customer-name {
-            color: #334155;
-            font-weight: 600;
-        }
-
-        .sale-date {
-            color: #64748b;
-        }
-
-        .sale-amount {
-            color: #1d4ed8;
-            font-weight: 700;
         }
 
         .empty {
@@ -995,7 +973,7 @@
                 font-size: 14px;
             }
 
-            .sales-badge {
+            .count-badge {
                 align-self: flex-start;
             }
 
@@ -1202,24 +1180,24 @@
                     </div>
                 </div>
 
-                <!-- INVENTORY VALUATION ROW -->
+                <!-- INVENTORY MONITORING ROW -->
                 <div class="valuation-cards-grid" style="margin-bottom: 0;">
                     <div class="card" style="border-left: 4px solid #2563eb;">
                         <div class="card-top">
-                            <h3>Estimated Stock Valuation</h3>
-                            <div class="card-icon"><i data-lucide="wallet" style="width: 20px; height: 20px;"></i></div>
+                            <h3>Pending Replenishment</h3>
+                            <div class="card-icon"><i data-lucide="clipboard-check" style="width: 20px; height: 20px;"></i></div>
                         </div>
-                        <h2 style="font-size: 26px; overflow-wrap: anywhere;">₱{{ number_format($inventoryValue, 2) }}</h2>
-                        <div class="card-footer">Estimated acquisition cost of current stock; not a supplier payment record.</div>
+                        <h2 style="font-size: 28px; overflow-wrap: anywhere;">{{ number_format($pendingRequestsCount ?? 0) }}</h2>
+                        <div class="card-footer">{{ ($pendingRequestsCount ?? 0) > 0 ? 'Proposals awaiting Admin approval' : 'No proposals awaiting approval' }}</div>
                     </div>
 
                     <div class="card" style="border-left: 4px solid {{ ($expiringSoonCount ?? 0) > 0 ? '#d97706' : '#16a34a' }};">
                         <div class="card-top">
-                            <h3>Expiring Soon ({{ $expirationAlertDays ?? 60 }} Days)</h3>
+                            <h3>Expiring Soon (60 Days)</h3>
                             <div class="card-icon" style="color: {{ ($expiringSoonCount ?? 0) > 0 ? '#d97706' : '#16a34a' }};"><i data-lucide="calendar-clock" style="width: 20px; height: 20px;"></i></div>
                         </div>
                         <h2 style="font-size: 28px; color: {{ ($expiringSoonCount ?? 0) > 0 ? '#d97706' : '#16a34a' }}; overflow-wrap: anywhere;">{{ $expiringSoonCount ?? 0 }}</h2>
-                        <div class="card-footer">{{ ($expiringSoonCount ?? 0) > 0 ? 'In-stock supplements expiring within ' . ($expirationAlertDays ?? 60) . ' days' : 'No in-stock supplements expiring within ' . ($expirationAlertDays ?? 60) . ' days' }}</div>
+                        <div class="card-footer">{{ ($expiringSoonCount ?? 0) > 0 ? 'Active supplements expiring within 60 days' : 'No supplements expiring within 60 days' }}</div>
                     </div>
 
                     <div class="card" style="border-left: 4px solid {{ $expiredCount > 0 ? '#dc2626' : '#16a34a' }};">
@@ -1239,7 +1217,7 @@
                             <h2>Critical Stock — Replenishment Needed</h2>
                             <p>Supplements that are out of stock or at/below the low stock threshold</p>
                         </div>
-                        <span class="sales-badge" style="background: #fee2e2; color: #dc2626;">
+                        <span class="count-badge" style="background: #fee2e2; color: #dc2626;">
                             {{ $criticalStockList->count() }} Items
                         </span>
                     </div>
@@ -1383,7 +1361,7 @@
                                 </div>
                                 <div class="inv-recent-right">
                                     <span class="inv-recent-metric">{{ $product->stock_quantity }} units</span>
-                                    <span class="inv-recent-sub">Unit Cost: ₱{{ number_format($product->purchase_price ?? 0, 2) }}</span>
+                                    <span class="inv-recent-sub">Threshold: {{ $product->low_stock_threshold ?? 0 }} units</span>
                                 </div>
                             </div>
                         @empty
@@ -1499,7 +1477,7 @@
     </main>
 
     <!-- Lucide Icons & Theme Script -->
-    <script src="https://unpkg.com/lucide@latest"></script>
+    <script src="{{ asset('js/lucide.min.js') }}"></script>
     <script>
         function applyAppTheme(theme) {
             const isDark = theme === 'dark';

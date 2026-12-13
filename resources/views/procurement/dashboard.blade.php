@@ -29,8 +29,8 @@
             <a href="{{ route('procurement.deliveries.create') }}" style="display: inline-flex; align-items: center; gap: 7px; background: #2563eb; color: #ffffff; padding: 10px 16px; border-radius: 9px; text-decoration: none; font-weight: 700; font-size: 13.5px;">
                 <i data-lucide="package-check" style="width: 16px; height: 16px;"></i> Record Delivery
             </a>
-            <a href="{{ route('procurement.suppliers.index') }}" style="display: inline-flex; align-items: center; gap: 7px; background: var(--card-bg); color: var(--text-dark); border: 1px solid var(--border); padding: 10px 16px; border-radius: 9px; text-decoration: none; font-weight: 600; font-size: 13.5px;">
-                <i data-lucide="truck" style="width: 16px; height: 16px;"></i> Registered Suppliers
+            <a href="{{ route('procurement.supplier-recommendations.create') }}" style="display: inline-flex; align-items: center; gap: 7px; background: var(--card-bg); color: var(--text-dark); border: 1px solid var(--border); padding: 10px 16px; border-radius: 9px; text-decoration: none; font-weight: 600; font-size: 13.5px;">
+                <i data-lucide="send" style="width: 16px; height: 16px;"></i> Recommend Supplier
             </a>
             <a href="{{ route('procurement.reports.index') }}" style="display: inline-flex; align-items: center; gap: 7px; background: var(--card-bg); color: var(--text-dark); border: 1px solid var(--border); padding: 10px 16px; border-radius: 9px; text-decoration: none; font-weight: 600; font-size: 13.5px;">
                 <i data-lucide="bar-chart-3" style="width: 16px; height: 16px;"></i> Inventory Reports
@@ -197,7 +197,7 @@
                 <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 14px;">
                     <div>
                         <h2 style="margin: 0; color: var(--text-dark);">Shelf-Life &amp; Expiring-Soon Summary</h2>
-                        <p style="margin: 3px 0 0; font-size: 13px; color: var(--text-muted);">On-hand stock expiring within {{ $expirationAlertDays ?? 60 }} days (excludes already-expired items)</p>
+                        <p style="margin: 3px 0 0; font-size: 13px; color: var(--text-muted);">On-hand stock expiring within 60 days or already expired</p>
                     </div>
                     <a href="{{ route('procurement.reports.index') }}" class="inv-rail-link">Full Report →</a>
                 </div>
@@ -232,7 +232,7 @@
                             @empty
                                 <tr>
                                     <td colspan="5" style="padding: 24px; text-align: center; color: var(--text-muted);">
-                                        No supplements are expiring within the next {{ $expirationAlertDays ?? 60 }} days.
+                                        No supplements are expiring within the next 60 days.
                                     </td>
                                 </tr>
                             @endforelse

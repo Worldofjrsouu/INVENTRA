@@ -52,17 +52,34 @@ class StaffViewsTest extends TestCase
         $this->assertStringContainsString('Suppliers', $staffHtml);
     }
 
-    public function test_obsolete_sales_routes_redirect_to_inventory(): void
+    public function test_obsolete_sales_routes_are_removed_and_return_not_found(): void
     {
         $admin = new User(['role' => 'admin', 'name' => 'Admin']);
         $this->actingAs($admin);
-        $response = $this->get('/sales');
-        $response->assertRedirect('/inventory');
+        $this->get('/sales')->assertNotFound();
+        $this->get('/sales/history')->assertNotFound();
 
         $staff = new User(['role' => 'staff', 'name' => 'Staff']);
         $this->actingAs($staff);
-        $staffResponse = $this->get('/staff/sales');
-        $staffResponse->assertRedirect('/staff/inventory');
+        $this->get('/staff/sales')->assertNotFound();
+        $this->get('/staff/sales/pos')->assertNotFound();
+    }
+
+    public function test_staff_views_do_not_display_selling_price(): void
+    {
+        $products = new LengthAwarePaginator(collect([]), 0, 10, 1, ['path' => '/staff/products']);
+        $productsHtml = view('staff.products.index', ['products' => $products, 'search' => ''])->render();
+        $this->assertStringNotContainsString('Selling Price', $productsHtml);
+
+        $stockList = new LengthAwarePaginator(collect([]), 0, 10, 1, ['path' => '/staff/inventory']);
+        $inventoryHtml = view('staff.inventory.index', [
+            'stockList'          => $stockList,
+            'search'             => '',
+            'totalProducts'      => 0,
+            'lowStockProducts'   => 0,
+            'outOfStockProducts' => 0,
+        ])->render();
+        $this->assertStringNotContainsString('Selling Price', $inventoryHtml);
     }
 
     public function test_login_view_has_separated_staff_and_admin_tabs(): void
@@ -105,6 +122,8 @@ class StaffViewsTest extends TestCase
         $this->assertStringContainsString('Welcome to INVENTRA', $html);
         $this->assertStringContainsString('id="topNavLoginBtn"', $html);
         $this->assertStringContainsString('Gold Standard 100% Whey Protein', $html);
-        $this->assertStringContainsString('https://images.unsplash.com', $html);
+        $this->assertStringContainsString('images/landing-whey.jpg', $html);
+        $this->assertStringNotContainsString('https://images.unsplash.com', $html);
+        $this->assertStringNotContainsString('https://unpkg.com', $html);
     }
 }

@@ -42,10 +42,6 @@
                 <td style="padding: 13px 0; color: var(--text-dark); font-weight: 600; text-align: right;">{{ $product->low_stock_threshold ?? '—' }} units</td>
             </tr>
             <tr style="border-bottom: 1px solid var(--border);">
-                <td style="padding: 13px 0; color: var(--text-muted); font-weight: 600;">Purchase Price (Acquisition Cost)</td>
-                <td style="padding: 13px 0; color: var(--text-dark); font-weight: 600; text-align: right;">₱{{ number_format($product->purchase_price ?? 0, 2) }}</td>
-            </tr>
-            <tr style="border-bottom: 1px solid var(--border);">
                 <td style="padding: 13px 0; color: var(--text-muted); font-weight: 600;">Expiration Date</td>
                 <td style="padding: 13px 0; color: var(--text-dark); font-weight: 600; text-align: right;">{{ $product->expiration_date ? \Carbon\Carbon::parse($product->expiration_date)->format('M d, Y') : 'Not set' }}</td>
             </tr>

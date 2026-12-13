@@ -16,15 +16,14 @@ class DashboardController extends Controller
         $actionQueue = $queueService->forProcurement();
         $metrics = $inventoryService->getMetrics();
 
-        $totalProducts       = $metrics['totalProducts'];
-        $totalSuppliers      = $metrics['totalSuppliers'];
-        $totalStockUnits     = $metrics['totalStockUnits'];
-        $inStockCount        = $metrics['inStockCount'];
-        $lowStockProducts    = $metrics['lowStockCount'];
-        $outOfStockCount     = $metrics['outOfStockCount'];
-        $expiredCount        = $metrics['expiredCount'];
-        $expiringSoonCount   = $metrics['expiringSoonCount'];
-        $expirationAlertDays = $metrics['expirationAlertDays'];
+        $totalProducts     = $metrics['totalProducts'];
+        $totalSuppliers    = $metrics['totalSuppliers'];
+        $totalStockUnits   = $metrics['totalStockUnits'];
+        $inStockCount      = $metrics['inStockCount'];
+        $lowStockProducts  = $metrics['lowStockCount'];
+        $outOfStockCount   = $metrics['outOfStockCount'];
+        $expiredCount      = $metrics['expiredCount'];
+        $expiringSoonCount = $metrics['expiringSoonCount'];
 
         $criticalStockList = Product::with(['supplier', 'category'])
             ->where(function ($q) {
@@ -35,31 +34,10 @@ class DashboardController extends Controller
             ->take(10)
             ->get();
 
-        $today = Carbon::today()->toDateString();
-        $alertCutoff = Carbon::today()->addDays($expirationAlertDays)->toDateString();
-        $hasBatches = \Illuminate\Support\Facades\Schema::hasTable('product_batches');
-
         $expiringSoonList = Product::with(['supplier', 'category'])
             ->where('stock_quantity', '>', 0)
-            ->when($hasBatches, function ($q) use ($today, $alertCutoff) {
-                $q->where(function ($sub) use ($today, $alertCutoff) {
-                    $sub->whereHas('batches', function ($b) use ($today, $alertCutoff) {
-                        $b->where('quantity_remaining', '>', 0)
-                          ->whereNotNull('expiration_date')
-                          ->whereDate('expiration_date', '>=', $today)
-                          ->whereDate('expiration_date', '<=', $alertCutoff);
-                    })->orWhere(function ($legacy) use ($today, $alertCutoff) {
-                        $legacy->whereDoesntHave('batches')
-                            ->whereNotNull('expiration_date')
-                            ->whereDate('expiration_date', '>=', $today)
-                            ->whereDate('expiration_date', '<=', $alertCutoff);
-                    });
-                });
-            }, function ($q) use ($today, $alertCutoff) {
-                $q->whereNotNull('expiration_date')
-                  ->whereDate('expiration_date', '>=', $today)
-                  ->whereDate('expiration_date', '<=', $alertCutoff);
-            })
+            ->whereNotNull('expiration_date')
+            ->where('expiration_date', '<=', Carbon::today()->addDays(60)->toDateString())
             ->orderBy('expiration_date', 'asc')
             ->take(6)
             ->get();
@@ -78,7 +56,6 @@ class DashboardController extends Controller
             'outOfStockCount',
             'expiredCount',
             'expiringSoonCount',
-            'expirationAlertDays',
             'criticalStockList',
             'expiringSoonList',
             'suppliers',

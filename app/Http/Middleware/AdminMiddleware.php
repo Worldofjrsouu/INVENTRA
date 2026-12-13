@@ -27,6 +27,8 @@ class AdminMiddleware
 
         if ((Auth::user()->status ?? 'active') === 'inactive') {
             Auth::logout();
+            $request->session()->invalidate();
+            $request->session()->regenerateToken();
             return redirect('/login')->withErrors(['email' => 'Your administrator account has been deactivated. Please contact support.']);
         }
 

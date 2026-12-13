@@ -352,7 +352,6 @@
             <button type="button" onclick="openStaffStockInModal()" style="background:#16a34a; color:white; border:none; padding:10px 16px; border-radius:8px; font-weight:700; font-size:14px; cursor:pointer;">+ Stock In</button>
             <button type="button" onclick="openStaffStockOutModal()" style="background:#dc2626; color:white; border:none; padding:10px 16px; border-radius:8px; font-weight:700; font-size:14px; cursor:pointer;">- Stock Out</button>
             <button type="button" onclick="openStaffAdjustModal()" style="background:#2563eb; color:white; border:none; padding:10px 16px; border-radius:8px; font-weight:700; font-size:14px; cursor:pointer;">⇄ Stock Adjustment</button>
-            <a href="{{ route('staff.inventory.reviews.index') }}" style="background:#0f172a; color:white; border:1px solid #334155; padding:10px 16px; border-radius:8px; font-weight:700; font-size:14px; text-decoration:none; display:inline-flex; align-items:center;">Weekly Reviews</a>
         </div>
     </div>
 
@@ -415,7 +414,6 @@
                         <th>Brand</th>
                         <th>Category</th>
                         <th>Stock Quantity</th>
-                        <th>Selling Price</th>
                         <th>Stock Status</th>
                     </tr>
                 </thead>
@@ -440,8 +438,6 @@
 
                             <td><strong>{{ number_format($item->total_stock) }}</strong> units</td>
 
-                            <td>₱{{ number_format($item->selling_price, 2) }}</td>
-
                             <td>
                                 @if (($item->total_stock ?? 0) <= 0)
                                     <span class="stock-badge stock-out">
@@ -460,7 +456,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="7" class="inventory-empty">
+                            <td colspan="6" class="inventory-empty">
                                 No inventory products found.
                             </td>
                         </tr>
@@ -491,7 +487,6 @@
                     <option value="all" {{ ($historyType ?? 'all') === 'all' ? 'selected' : '' }}>All Movements</option>
                     <option value="stock_in" {{ ($historyType ?? 'all') === 'stock_in' ? 'selected' : '' }}>Stock-In Only</option>
                     <option value="stock_out" {{ ($historyType ?? 'all') === 'stock_out' ? 'selected' : '' }}>Stock-Out Only</option>
-                    <option value="adjustment" {{ ($historyType ?? 'all') === 'adjustment' ? 'selected' : '' }}>Adjustments Only</option>
                 </select>
             </form>
         </div>
@@ -522,21 +517,11 @@
                             <td>
                                 @if($tx->transaction_type === 'stock_in')
                                     <span class="stock-badge stock-good">+ Stock In</span>
-                                @elseif($tx->transaction_type === 'adjustment')
-                                    <span class="stock-badge" style="background: rgba(217, 119, 6, 0.16); color: #d97706;">± Adjustment</span>
                                 @else
                                     <span class="stock-badge stock-out">- Stock Out</span>
                                 @endif
                             </td>
-                            <td>
-                                @if($tx->transaction_type === 'adjustment' && $tx->quantity_before !== null && $tx->quantity_after !== null)
-                                    @php $delta = $tx->signedDelta(); @endphp
-                                    <strong>{{ $delta >= 0 ? '+' : '' }}{{ number_format($delta) }}</strong> units
-                                    <span style="display: block; font-size: 11px; color: var(--text-muted);">({{ $tx->quantity_before }} → {{ $tx->quantity_after }})</span>
-                                @else
-                                    <strong>{{ number_format($tx->quantity) }}</strong> units
-                                @endif
-                            </td>
+                            <td><strong>{{ number_format($tx->quantity) }}</strong> units</td>
                             <td>
                                 {{ $tx->user?->name ?? 'System' }}
                                 @if(!empty($tx->user?->role))

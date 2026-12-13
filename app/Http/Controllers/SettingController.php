@@ -32,27 +32,15 @@ class SettingController extends Controller
     public function updateGym(Request $request)
     {
         $validated = $request->validate([
-            'gym_name'              => 'required|string|max:255',
-            'contact_email'         => 'nullable|email|max:255',
-            'contact_number'        => 'nullable|string|max:30',
-            'address'               => 'nullable|string|max:1000',
-            'expiration_alert_days' => [
-                'nullable',
-                'integer',
-                'min:' . GymSetting::MIN_EXPIRATION_ALERT_DAYS,
-                'max:' . GymSetting::MAX_EXPIRATION_ALERT_DAYS,
-            ],
+            'gym_name' => 'required|string|max:255',
+            'contact_email' => 'nullable|email|max:255',
+            'contact_number' => 'nullable|string|max:30',
+            'address' => 'nullable|string|max:1000',
         ]);
 
         $validated['updated_by'] = Auth::id();
 
         $settings = GymSetting::first();
-
-        if (!Schema::hasColumn('gym_settings', 'expiration_alert_days')) {
-            unset($validated['expiration_alert_days']);
-        } elseif (!isset($validated['expiration_alert_days']) || $validated['expiration_alert_days'] === null) {
-            $validated['expiration_alert_days'] = $settings?->expiration_alert_days ?? GymSetting::DEFAULT_EXPIRATION_ALERT_DAYS;
-        }
 
         if (!$settings) {
             GymSetting::create($validated);

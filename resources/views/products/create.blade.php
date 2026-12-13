@@ -72,16 +72,6 @@
 
             <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 18px;">
                 <div>
-                    <label style="display: block; font-size: 15px; font-weight: 700; color: var(--text-dark); margin-bottom: 6px;">Purchase Price (₱) *</label>
-                    <input type="number" name="purchase_price" step="0.01" min="0" value="{{ old('purchase_price') }}" placeholder="0.00" required style="width: 100%; padding: 11px 14px; border: 1px solid var(--border); border-radius: 8px; font-size: 16px; box-sizing: border-box; background: var(--input-bg); color: var(--text-dark);">
-                </div>
-
-                <div>
-                </div>
-            </div>
-
-            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 18px;">
-                <div>
                     <label style="display: block; font-size: 15px; font-weight: 700; color: var(--text-dark); margin-bottom: 6px;">Stock Quantity *</label>
                     <input type="number" name="stock_quantity" min="0" value="{{ old('stock_quantity', 0) }}" required style="width: 100%; padding: 11px 14px; border: 1px solid var(--border); border-radius: 8px; font-size: 16px; box-sizing: border-box; background: var(--input-bg); color: var(--text-dark);">
                 </div>

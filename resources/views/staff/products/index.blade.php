@@ -48,7 +48,6 @@
                     <tr>
                         <th style="padding: 14px 16px; text-align: left; font-size: 15px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; border-bottom: 1px solid var(--border);">Product Name</th>
                         <th style="padding: 14px 16px; text-align: left; font-size: 15px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; border-bottom: 1px solid var(--border);">Category</th>
-                        <th style="padding: 14px 16px; text-align: left; font-size: 15px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; border-bottom: 1px solid var(--border);">Selling Price</th>
                         <th style="padding: 14px 16px; text-align: left; font-size: 15px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; border-bottom: 1px solid var(--border);">Stock</th>
                         <th style="padding: 14px 16px; text-align: center; font-size: 15px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; border-bottom: 1px solid var(--border);">Actions</th>
                     </tr>
@@ -68,10 +67,6 @@
                                 {{ $product->category?->name ?? 'General' }}
                             </td>
 
-                            <td style="padding: 14px 16px; border-bottom: 1px solid var(--border); font-weight: 700; color: #16a34a;">
-                                ₱{{ number_format($product->selling_price, 2) }}
-                            </td>
-
                             <td style="padding: 14px 16px; border-bottom: 1px solid var(--border);">
                                 <span style="display: inline-block; padding: 4px 10px; border-radius: 6px; font-weight: 700; font-size: 13px; background: {{ $product->stock_quantity <= 0 ? '#fee2e2' : ($product->stock_quantity <= $product->low_stock_threshold ? '#fef3c7' : '#dcfce7') }}; color: {{ $product->stock_quantity <= 0 ? '#dc2626' : ($product->stock_quantity <= $product->low_stock_threshold ? '#b45309' : '#15803d') }};">
                                     {{ $product->stock_quantity }} units
@@ -86,7 +81,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="5" style="text-align: center; padding: 36px; color: var(--text-muted);">
+                            <td colspan="4" style="text-align: center; padding: 36px; color: var(--text-muted);">
                                 <i data-lucide="package-search" style="width: 36px; height: 36px; margin: 0 auto 10px; display: block; opacity: 0.5;"></i>
                                 No products found matching your search.
                             </td>

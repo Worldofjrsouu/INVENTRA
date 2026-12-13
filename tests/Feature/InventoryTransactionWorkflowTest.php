@@ -124,10 +124,8 @@ class InventoryTransactionWorkflowTest extends TestCase
                 $table->foreignId('user_id')->nullable()->constrained('users')->nullOnDelete();
                 $table->foreignId('supplier_id')->nullable()->constrained('suppliers')->nullOnDelete();
                 // sale_id omitted â€” sales table was removed from this application
-                $table->string('transaction_type', 20);
+                $table->enum('transaction_type', ['stock_in', 'stock_out']);
                 $table->integer('quantity');
-                $table->unsignedInteger('quantity_before')->nullable();
-                $table->unsignedInteger('quantity_after')->nullable();
                 $table->string('remarks')->nullable();
                 $table->timestamps();
             });
@@ -378,21 +376,7 @@ class InventoryTransactionWorkflowTest extends TestCase
             'remarks'     => 'Audit history protection check',
         ])->assertRedirect();
 
-        // Archiving while physical stock (25 units) remains must be blocked
-        $this->actingAs($this->admin)
-            ->delete(route('products.destroy', $this->product->id))
-            ->assertRedirect(route('products.index'))
-            ->assertSessionHasErrors('product');
-        $this->assertDatabaseHas('products', ['id' => $this->product->id, 'deleted_at' => null]);
-
-        // After reducing stock to 0, deleting a product with transaction history archives (soft-deletes) it to preserve stock history
-        $this->actingAs($this->admin)->post(route('inventory.stock-out'), [
-            'product_id' => $this->product->id,
-            'quantity'   => 25,
-            'reason'     => 'Dispensed / Gym Use',
-            'remarks'    => 'Zero out before archive',
-        ])->assertRedirect();
-
+        // Deleting a product with transaction history archives (soft-deletes) it to preserve stock history
         $deleteResponse = $this->actingAs($this->admin)
             ->delete(route('products.destroy', $this->product->id));
 

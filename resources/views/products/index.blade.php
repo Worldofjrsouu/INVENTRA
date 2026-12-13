@@ -657,7 +657,7 @@
         <div class="summary-card">
             <div>
                 <h2>Manage Your Products</h2>
-                <p>Keep track of your supplements, prices, and stock availability.</p>
+                <p>Keep track of your supplements and stock availability.</p>
             </div>
 
             <div class="summary-count">
@@ -710,7 +710,6 @@
                             <th>Brand</th>
                             <th>Category</th>
                             <th>Supplier</th>
-                            <th>Purchase Price</th>
                             <th>Stock</th>
                             <th>Expiration</th>
                             <th>Actions</th>
@@ -740,13 +739,6 @@
                                     @else
                                         N/A
                                     @endif
-                                </td>
-
-                                <td class="price">
-                                    ₱{{ number_format($product->purchase_price, 2) }}
-                                </td>
-
-                                <td class="price">
                                 </td>
 
                                 <td>
@@ -803,7 +795,7 @@
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="9" class="empty">
+                                <td colspan="7" class="empty">
                                     No products found.
                                 </td>
                             </tr>
@@ -858,7 +850,7 @@
     </script>
 
     <!-- Lucide Icons & Theme Script -->
-    <script src="https://unpkg.com/lucide@latest"></script>
+    <script src="{{ asset('js/lucide.min.js') }}"></script>
     <script>
         function applyAppTheme(theme) {
             const isDark = theme === 'dark';

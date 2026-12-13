@@ -110,9 +110,13 @@ class SupplierProfileService
         // 4. Paginated replenishment activity associated with this supplier (role-scoped)
         if ($hasReplenishmentTable) {
             $replenishmentQuery = ReplenishmentRequest::query()
-                ->with(['product.category', 'requester', 'reviewer', 'deliveries'])
+                ->with(['product.category', 'proposedSupplier', 'requester', 'reviewer', 'deliveries'])
                 ->where(function ($q) use ($supplier, $hasDeliveriesTable, $hasReplenishmentFk) {
                     $q->whereHas('product', fn ($p) => $p->withTrashed()->where('supplier_id', $supplier->id));
+
+                    if (Schema::hasColumn('replenishment_requests', 'proposed_supplier_id')) {
+                        $q->orWhere('proposed_supplier_id', $supplier->id);
+                    }
 
                     if ($hasDeliveriesTable && $hasReplenishmentFk) {
                         $q->orWhereHas('deliveries', fn ($d) => $d->where('supplier_id', $supplier->id));
@@ -120,7 +124,11 @@ class SupplierProfileService
                 });
 
             if ($role === 'procurement') {
-                $replenishmentQuery->where('status', ReplenishmentRequest::STATUS_APPROVED);
+                $replenishmentQuery->whereIn('status', [
+                    ReplenishmentRequest::STATUS_PENDING_PROCUREMENT,
+                    ReplenishmentRequest::STATUS_PENDING_ADMIN,
+                    ReplenishmentRequest::STATUS_APPROVED,
+                ]);
             } elseif ($role === 'staff' && $viewerUserId !== null) {
                 $replenishmentQuery->where('requested_by', $viewerUserId);
             }

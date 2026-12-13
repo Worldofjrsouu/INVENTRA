@@ -10,7 +10,7 @@ use Illuminate\Http\Request;
 class SupplierController extends Controller
 {
     /**
-     * Display active registered suppliers (read-only) for procurement coordination.
+     * Display active suppliers for procurement coordination.
      */
     public function index(Request $request)
     {
@@ -40,12 +40,61 @@ class SupplierController extends Controller
     }
 
     /**
-     * Display read-only supplier profile along with linked products, deliveries, replenishment, and activity history.
+     * Direct supplier creation is restricted to Administrators.
+     */
+    public function create()
+    {
+        abort(403, 'Procurement Officers cannot directly create official supplier records. Please submit a Supplier Recommendation for Admin review.');
+    }
+
+    /**
+     * Direct supplier creation is restricted to Administrators.
+     */
+    public function store(Request $request)
+    {
+        abort(403, 'Procurement Officers cannot directly create official supplier records. Please submit a Supplier Recommendation for Admin review.');
+    }
+
+    /**
+     * Display supplier profile along with linked products, deliveries, replenishment, and activity history.
      */
     public function show(Request $request, Supplier $supplier, SupplierProfileService $profileService)
     {
         $profile = $profileService->build($supplier, $request, 'procurement');
 
         return view('procurement.suppliers.show', array_merge(['supplier' => $supplier], $profile));
+    }
+
+    /**
+     * Show the edit supplier form.
+     */
+    public function edit(Supplier $supplier)
+    {
+        return view('procurement.suppliers.edit', compact('supplier'));
+    }
+
+    /**
+     * Update only permitted supplier contact and coordination fields.
+     * Supplier identity (supplier_name) and lifecycle remain Admin-only.
+     */
+    public function update(Request $request, Supplier $supplier)
+    {
+        $validated = $request->validate([
+            'contact_person' => 'nullable|string|max:255',
+            'phone_number'   => 'nullable|string|max:20',
+            'email'          => 'nullable|email|max:255',
+            'address'        => 'nullable|string|max:255',
+        ]);
+
+        $supplier->update([
+            'contact_person' => $validated['contact_person'] ?? null,
+            'phone_number'   => $validated['phone_number'] ?? null,
+            'email'          => $validated['email'] ?? null,
+            'address'        => $validated['address'] ?? null,
+        ]);
+
+        return redirect()
+            ->route('procurement.suppliers.index')
+            ->with('success', 'Supplier contact details updated successfully!');
     }
 }

@@ -49,12 +49,6 @@
                 <td style="padding: 14px 0; color: var(--text-dark); font-weight: 600; text-align: right;">{{ $product->supplier->supplier_name ?? 'N/A' }}</td>
             </tr>
             <tr style="border-bottom: 1px solid var(--border);">
-                <td style="padding: 14px 0; color: var(--text-muted); font-weight: 600;">Purchase Price</td>
-                <td style="padding: 14px 0; color: var(--text-dark); font-weight: 600; text-align: right;">₱{{ number_format($product->purchase_price, 2) }}</td>
-            </tr>
-            <tr style="border-bottom: 1px solid var(--border);">
-            </tr>
-            <tr style="border-bottom: 1px solid var(--border);">
                 <td style="padding: 14px 0; color: var(--text-muted); font-weight: 600;">Stock Quantity</td>
                 <td style="padding: 14px 0; color: var(--text-dark); font-weight: 700; text-align: right;">
                     <span style="display: inline-block; padding: 4px 10px; border-radius: 20px; font-size: 13px; font-weight: 700; {{ $product->stock_quantity <= $product->low_stock_threshold ? 'background: #fef2f2; color: #b91c1c;' : 'background: #ecfdf5; color: #047857;' }}">

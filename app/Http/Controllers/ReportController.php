@@ -42,21 +42,19 @@ class ReportController extends Controller
         $hasCategoryFilter = $selectedCategory !== 'all' && $selectedCategory !== '';
         $metrics = $inventoryService->getMetrics($hasCategoryFilter ? $selectedCategory : null);
 
-        $totalProducts       = $metrics['totalProducts'];
-        $totalStockUnits     = $metrics['totalStockUnits'];
-        $totalSuppliers      = $metrics['totalSuppliers'];
-        $totalInventoryCost  = $metrics['totalCostValue'];
-        $inStockCount        = $metrics['inStockCount'];
-        $lowStockCount       = $metrics['lowStockCount'];
-        $outOfStockCount     = $metrics['outOfStockCount'];
-        $expiredCount        = $metrics['expiredCount'];
-        $expiringSoonCount   = $metrics['expiringSoonCount'];
-        $expirationAlertDays = $metrics['expirationAlertDays'];
+        $totalProducts      = $metrics['totalProducts'];
+        $totalStockUnits    = $metrics['totalStockUnits'];
+        $totalSuppliers     = $metrics['totalSuppliers'];
+        $inStockCount       = $metrics['inStockCount'];
+        $lowStockCount      = $metrics['lowStockCount'];
+        $outOfStockCount    = $metrics['outOfStockCount'];
+        $expiredCount       = $metrics['expiredCount'];
+        $expiringSoonCount  = $metrics['expiringSoonCount'];
 
         // Category Breakdown
         $categoryBreakdown = Product::leftJoin('categories', 'products.category_id', '=', 'categories.id')
             ->when($hasCategoryFilter, fn (Builder $q) => $q->where('categories.name', $selectedCategory))
-            ->selectRaw("COALESCE(categories.name, 'Uncategorized') as category, COUNT(products.id) as count, SUM(products.stock_quantity) as total_units, SUM(products.stock_quantity * products.purchase_price) as total_value")
+            ->selectRaw("COALESCE(categories.name, 'Uncategorized') as category, COUNT(products.id) as count, SUM(products.stock_quantity) as total_units")
             ->groupBy('categories.id', 'categories.name')
             ->orderBy('total_units', 'desc')
             ->get();
@@ -79,29 +77,12 @@ class ReportController extends Controller
             ->orderBy('stock_quantity', 'asc')
             ->get();
 
-        // Shelf-Life & Expiration Monitoring (Batch-aware: expiring within configured alert days or expired, strictly for on-hand stock > 0)
-        $alertCutoff = Carbon::today()->addDays($expirationAlertDays)->toDateString();
-        $hasBatches = \Illuminate\Support\Facades\Schema::hasTable('product_batches');
-
+        // Shelf-Life & Expiration Monitoring (Expiring within 60 days or expired, strictly for on-hand stock > 0)
         $shelfLifeAlerts = Product::with(['supplier', 'category'])
             ->when($hasCategoryFilter, fn (Builder $q) => $q->whereHas('category', fn (Builder $catQ) => $catQ->where('name', $selectedCategory)))
             ->where('stock_quantity', '>', 0)
-            ->when($hasBatches, function ($q) use ($alertCutoff) {
-                $q->where(function ($sub) use ($alertCutoff) {
-                    $sub->whereHas('batches', function ($b) use ($alertCutoff) {
-                        $b->where('quantity_remaining', '>', 0)
-                          ->whereNotNull('expiration_date')
-                          ->whereDate('expiration_date', '<=', $alertCutoff);
-                    })->orWhere(function ($legacy) use ($alertCutoff) {
-                        $legacy->whereDoesntHave('batches')
-                            ->whereNotNull('expiration_date')
-                            ->whereDate('expiration_date', '<=', $alertCutoff);
-                    });
-                });
-            }, function ($q) use ($alertCutoff) {
-                $q->whereNotNull('expiration_date')
-                  ->whereDate('expiration_date', '<=', $alertCutoff);
-            })
+            ->whereNotNull('expiration_date')
+            ->where('expiration_date', '<=', Carbon::today()->addDays(60)->toDateString())
             ->orderBy('expiration_date', 'asc')
             ->get();
 
@@ -114,7 +95,6 @@ class ReportController extends Controller
         $stockInTotalUnits  = (int) (clone $txBaseQuery)->where('transaction_type', 'stock_in')->sum('quantity');
         $stockOutCount      = (int) (clone $txBaseQuery)->where('transaction_type', 'stock_out')->count();
         $stockOutTotalUnits = (int) (clone $txBaseQuery)->where('transaction_type', 'stock_out')->sum('quantity');
-        $adjustmentCount    = (int) (clone $txBaseQuery)->where('transaction_type', 'adjustment')->count();
 
         $stockMovements = (clone $txBaseQuery)
             ->with(['product', 'user', 'supplier'])
@@ -136,13 +116,11 @@ class ReportController extends Controller
             'totalProducts',
             'totalStockUnits',
             'totalSuppliers',
-            'totalInventoryCost',
             'inStockCount',
             'lowStockCount',
             'outOfStockCount',
             'expiredCount',
             'expiringSoonCount',
-            'expirationAlertDays',
             'categoryBreakdown',
             'supplierBreakdown',
             'replenishmentList',
@@ -151,7 +129,6 @@ class ReportController extends Controller
             'stockInTotalUnits',
             'stockOutCount',
             'stockOutTotalUnits',
-            'adjustmentCount',
             'stockMovements'
         ));
     }
@@ -190,7 +167,6 @@ class ReportController extends Controller
                 'Supplier',
                 'Stock Quantity',
                 'Low Stock Threshold',
-                'Purchase Price',
                 'Expiration Date',
                 'Stock Status',
             ]);
@@ -220,7 +196,6 @@ class ReportController extends Controller
                     $this->sanitizeCsvCell($product->supplier?->supplier_name ?? 'Unassigned'),
                     $product->stock_quantity,
                     $product->low_stock_threshold,
-                    number_format((float) $product->purchase_price, 2, '.', ''),
                     $product->expiration_date ?? 'N/A',
                     $status,
                 ]);
