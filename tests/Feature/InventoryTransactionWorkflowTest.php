@@ -333,29 +333,17 @@ class InventoryTransactionWorkflowTest extends TestCase
         $expiredOutOfStock->delete();
     }
 
-    public function test_public_registration_blocks_staff_and_inactive_staff_cannot_login(): void
+    public function test_public_registration_creates_inactive_staff_and_inactive_staff_cannot_login(): void
     {
         $response = $this->post(route('register.store'), [
+            'account_type'          => 'staff',
             'name'                  => 'Pending Staff User',
             'email'                 => 'pending_staff@example.com',
             'password'              => 'password1234',
             'password_confirmation' => 'password1234',
         ]);
 
-        $response->assertSessionHasErrors(['account_type']);
-        $this->assertDatabaseMissing('users', ['email' => 'pending_staff@example.com']);
-
-        // Admin-created inactive Staff account is still rejected at login
-        $this->actingAs($this->admin)->post(route('admin.staff.store'), [
-            'name'                  => 'Pending Staff User',
-            'email'                 => 'pending_staff@example.com',
-            'role'                  => 'staff',
-            'status'                => 'inactive',
-            'password'              => 'password1234',
-            'password_confirmation' => 'password1234',
-        ])->assertRedirect(route('admin.staff.index'));
-
-        $this->post('/logout');
+        $response->assertRedirect('/login');
 
         $user = User::where('email', 'pending_staff@example.com')->first();
         $this->assertNotNull($user);

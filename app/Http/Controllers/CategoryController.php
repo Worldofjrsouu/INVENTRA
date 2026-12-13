@@ -82,9 +82,9 @@ class CategoryController extends Controller
      */
     public function destroy(Category $category)
     {
-        if ($category->products()->exists()) {
+        if ($category->products()->withTrashed()->exists()) {
             return redirect()->route('categories.index')
-                ->withErrors(['category' => "Cannot delete \"{$category->name}\" because it is assigned to existing products."]);
+                ->withErrors(['category' => "Cannot delete \"{$category->name}\" because it is still referenced by active or archived products."]);
         }
 
         $name = $category->name;

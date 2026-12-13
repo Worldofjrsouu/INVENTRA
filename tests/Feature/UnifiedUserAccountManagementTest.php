@@ -81,7 +81,7 @@ class UnifiedUserAccountManagementTest extends TestCase
             ->assertDontSee('cara.procurement@example.com');
     }
 
-    public function test_admin_can_create_staff_procurement_and_admin_accounts_through_unified_form(): void
+    public function test_admin_user_management_removes_create_account_and_login_exposes_sign_up(): void
     {
         $admin = $this->createUser([
             'name'     => 'Primary Admin',
@@ -91,89 +91,21 @@ class UnifiedUserAccountManagementTest extends TestCase
             'status'   => 'active',
         ]);
 
-        // Unified Create Account page has all 3 roles and no Job Position field
-        $this->actingAs($admin)->get(route('admin.staff.create'))
+        // Admin User Management no longer shows Create Account button or exposes /admin/staff/create
+        $this->actingAs($admin)->get(route('admin.staff.index'))
             ->assertOk()
-            ->assertSee('Create Account')
-            ->assertSee('Inventory Staff')
-            ->assertSee('Procurement Officer')
-            ->assertSee('Admin')
-            ->assertDontSee('Job Position');
+            ->assertDontSee('Create Account');
 
-        // 1. Create Inventory Staff
-        $this->actingAs($admin)->post(route('admin.staff.store'), [
-            'first_name'            => 'Marco',
-            'middle_name'           => 'L.',
-            'last_name'             => 'Reyes',
-            'name_suffix'           => 'Jr.',
-            'email'                 => 'marco.staff@example.com',
-            'role'                  => 'staff',
-            'status'                => 'active',
-            'password'              => 'StaffPass123',
-            'password_confirmation' => 'StaffPass123',
-        ])->assertRedirect(route('admin.staff.index'));
+        $this->actingAs($admin)->get('/admin/staff/create')->assertStatus(405);
+        $this->actingAs($admin)->post('/admin/staff', [])->assertStatus(405);
 
-        $this->assertDatabaseHas('users', [
-            'email'       => 'marco.staff@example.com',
-            'name'        => 'Marco L. Reyes Jr.',
-            'first_name'  => 'Marco',
-            'middle_name' => 'L.',
-            'last_name'   => 'Reyes',
-            'name_suffix' => 'Jr.',
-            'role'        => 'staff',
-            'status'      => 'active',
-        ]);
-
-        // 2. Create Procurement Officer
-        $this->actingAs($admin)->post(route('admin.staff.store'), [
-            'first_name'            => 'Elena',
-            'last_name'             => 'Cruz',
-            'email'                 => 'elena.proc@example.com',
-            'role'                  => 'procurement',
-            'status'                => 'inactive',
-            'password'              => 'ProcPass123',
-            'password_confirmation' => 'ProcPass123',
-        ])->assertRedirect(route('admin.staff.index'));
-
-        $this->assertDatabaseHas('users', [
-            'email'  => 'elena.proc@example.com',
-            'name'   => 'Elena Cruz',
-            'role'   => 'procurement',
-            'status' => 'inactive',
-        ]);
-
-        // 3. Creating Admin without valid current Admin password must fail
-        $this->actingAs($admin)->post(route('admin.staff.store'), [
-            'first_name'            => 'Second',
-            'last_name'             => 'Admin',
-            'email'                 => 'second.admin@example.com',
-            'role'                  => 'admin',
-            'status'                => 'active',
-            'admin_password'        => 'WrongPassword',
-            'password'              => 'NewAdminPass123',
-            'password_confirmation' => 'NewAdminPass123',
-        ])->assertSessionHasErrors('admin_password');
-
-        $this->assertDatabaseMissing('users', ['email' => 'second.admin@example.com']);
-
-        // 4. Creating Admin with valid current Admin password succeeds
-        $this->actingAs($admin)->post(route('admin.staff.store'), [
-            'first_name'            => 'Second',
-            'last_name'             => 'Admin',
-            'email'                 => 'second.admin@example.com',
-            'role'                  => 'admin',
-            'status'                => 'active',
-            'admin_password'        => 'AdminSecret123',
-            'password'              => 'NewAdminPass123',
-            'password_confirmation' => 'NewAdminPass123',
-        ])->assertRedirect(route('admin.staff.index'));
-
-        $this->assertDatabaseHas('users', [
-            'email'  => 'second.admin@example.com',
-            'name'   => 'Second Admin',
-            'role'   => 'admin',
-            'status' => 'active',
-        ]);
+        // Login page displays Sign In and Sign Up
+        $this->post('/logout');
+        $this->get(route('login'))
+            ->assertOk()
+            ->assertSee('Sign In')
+            ->assertSee('Sign Up')
+            ->assertSee(route('register'));
     }
 
     public function test_admin_can_edit_details_change_role_toggle_status_and_reset_password(): void
@@ -307,29 +239,37 @@ class UnifiedUserAccountManagementTest extends TestCase
             ->assertOk()
             ->assertSee('First Admin Setup:');
 
-        // Public Staff registration is blocked even before an Admin exists
+        // Public Staff registration creates an inactive Staff account
         $this->post('/register', [
             'account_type'          => 'staff',
-            'first_name'            => 'Blocked',
+            'first_name'            => 'Pending',
             'last_name'             => 'Staff',
-            'email'                 => 'blocked.staff@example.com',
+            'email'                 => 'pending.staff@example.com',
             'password'              => 'password123',
             'password_confirmation' => 'password123',
-        ])->assertSessionHasErrors('account_type');
-        $this->assertDatabaseMissing('users', ['email' => 'blocked.staff@example.com']);
+        ])->assertRedirect(route('login'));
+        $this->assertDatabaseHas('users', [
+            'email'  => 'pending.staff@example.com',
+            'role'   => 'staff',
+            'status' => 'inactive',
+        ]);
 
-        // Public Procurement registration is blocked
+        // Public Procurement registration creates an inactive Procurement account
         $this->post('/register', [
             'account_type'          => 'procurement',
-            'first_name'            => 'Blocked',
+            'first_name'            => 'Pending',
             'last_name'             => 'Proc',
-            'email'                 => 'blocked.proc@example.com',
+            'email'                 => 'pending.proc@example.com',
             'password'              => 'password123',
             'password_confirmation' => 'password123',
-        ])->assertSessionHasErrors('account_type');
-        $this->assertDatabaseMissing('users', ['email' => 'blocked.proc@example.com']);
+        ])->assertRedirect(route('login'));
+        $this->assertDatabaseHas('users', [
+            'email'  => 'pending.proc@example.com',
+            'role'   => 'procurement',
+            'status' => 'inactive',
+        ]);
 
-        // First Admin bootstrap succeeds
+        // First Admin bootstrap succeeds without an authorization code
         $this->post('/register', [
             'account_type'          => 'admin',
             'first_name'            => 'Initial',
@@ -345,13 +285,16 @@ class UnifiedUserAccountManagementTest extends TestCase
             'status' => 'active',
         ]);
 
-        // Now GET /register displays Public Registration Disabled
+        // Now GET /register shows 3-role public Sign Up and requires an auth code for Admin
         $this->get('/register')
             ->assertOk()
-            ->assertSee('Public Registration Disabled');
+            ->assertSee('Staff')
+            ->assertSee('Procurement')
+            ->assertSee('Administrator')
+            ->assertSee('admin_authorization_code');
     }
 
-    public function test_unauthorized_users_cannot_access_user_account_management_or_create_accounts(): void
+    public function test_unauthorized_users_cannot_access_user_account_management(): void
     {
         $admin = $this->createUser(['email' => 'auth.admin@example.com', 'role' => 'admin']);
         $staff = $this->createUser(['email' => 'auth.staff@example.com', 'role' => 'staff']);
@@ -359,24 +302,13 @@ class UnifiedUserAccountManagementTest extends TestCase
 
         // Guest redirects to login
         $this->get(route('admin.staff.index'))->assertRedirect('/login');
-        $this->post(route('admin.staff.store'), [])->assertRedirect('/login');
 
         // Staff blocked
         $this->actingAs($staff)->get(route('admin.staff.index'))->assertRedirect(route('staff.dashboard'));
-        $this->actingAs($staff)->post(route('admin.staff.store'), [
-            'first_name'            => 'Rogue',
-            'last_name'             => 'User',
-            'email'                 => 'rogue@example.com',
-            'role'                  => 'admin',
-            'password'              => 'password123',
-            'password_confirmation' => 'password123',
-        ])->assertRedirect(route('staff.dashboard'));
 
         // Procurement blocked
         $this->actingAs($proc)->get(route('admin.staff.index'))->assertRedirect(route('procurement.dashboard'));
         $this->actingAs($proc)->patch(route('admin.staff.toggle-status', $admin))
             ->assertRedirect(route('procurement.dashboard'));
-
-        $this->assertDatabaseMissing('users', ['email' => 'rogue@example.com']);
     }
 }

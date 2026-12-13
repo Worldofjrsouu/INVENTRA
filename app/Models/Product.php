@@ -39,11 +39,11 @@ class Product extends Model
     }
 
     /**
-     * Relationship: The registered supplier supplying this product.
+     * Relationship: The registered supplier supplying this product (includes archived suppliers to match DB foreign key).
      */
     public function supplier(): BelongsTo
     {
-        return $this->belongsTo(Supplier::class, 'supplier_id');
+        return $this->belongsTo(Supplier::class, 'supplier_id')->withTrashed();
     }
 
 

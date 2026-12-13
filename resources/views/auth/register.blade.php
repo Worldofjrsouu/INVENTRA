@@ -3,233 +3,176 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Register | INVENTRA</title>
+    <title>Sign Up | INVENTRA</title>
     <link rel="icon" type="image/png" href="{{ asset('images/inventra-logo.png') }}">
-
-    <script>
-        (function() {
-            const savedTheme = localStorage.getItem('gym_theme') || 'dark';
-            if (savedTheme === 'dark') {
-                document.documentElement.classList.add('dark');
-                document.documentElement.setAttribute('data-theme', 'dark');
-            } else {
-                document.documentElement.classList.remove('dark');
-                document.documentElement.setAttribute('data-theme', 'light');
-            }
-        })();
-    </script>
 
     <style>
         * {
             margin: 0;
             padding: 0;
             box-sizing: border-box;
-            font-family: 'Segoe UI', Arial, sans-serif;
+            font-family: 'Inter', 'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Arial, sans-serif;
         }
 
         :root {
-            --bg-gradient: #F4F7FC;
-            --card-bg: #ffffff;
-            --text-heading: #0f172a;
-            --text-body: #334155;
-            --text-muted: #64748b;
-            --input-bg: #f8fafd;
-            --input-border: #d6e0ee;
-            --input-text: #0f172a;
-            --card-border: #e6edf6;
-            --card-shadow: 0 20px 50px rgba(15, 23, 42, 0.07);
-            --footer-border: #e6edf6;
-            --tab-bg: #f1f5f9;
-        }
-
-        html.dark, body.dark-mode {
-            --bg-gradient: radial-gradient(circle at 82% 16%, rgba(37, 99, 235, 0.34) 0%, transparent 42%), linear-gradient(150deg, #070C1A 0%, #0D162C 52%, #080E1E 100%);
-            --card-bg: rgba(17, 27, 50, 0.84);
-            --text-heading: #f8fafc;
-            --text-body: #e2e8f0;
-            --text-muted: #94a3b8;
-            --input-bg: rgba(11, 18, 36, 0.85);
+            --bg: #080E1E;
+            --surface: #0F172A;
+            --surface-subtle: #162033;
+            --primary: #2563EB;
+            --primary-hover: #1D4ED8;
+            --text-heading: #F8FAFC;
+            --text-body: #E2E8F0;
+            --text-muted: #94A3B8;
+            --input-bg: #0B1222;
             --input-border: rgba(148, 163, 184, 0.24);
-            --input-text: #f8fafc;
-            --card-border: rgba(96, 165, 250, 0.24);
-            --card-shadow: 0 26px 64px rgba(0, 0, 0, 0.55);
-            --footer-border: rgba(148, 163, 184, 0.16);
-            --tab-bg: #162033;
+            --input-text: #F8FAFC;
+            --card-border: rgba(148, 163, 184, 0.18);
+            --card-shadow: 0 24px 60px rgba(0, 0, 0, 0.52);
+            --divider: rgba(148, 163, 184, 0.16);
         }
 
-        html.dark .inv-logo-light,
-        body.dark-mode .inv-logo-light {
-            display: none !important;
-        }
-
-        html.dark .inv-logo-dark,
-        body.dark-mode .inv-logo-dark {
-            display: block !important;
-        }
+        .inv-logo-light { display: none !important; }
+        .inv-logo-dark { display: block !important; }
 
         body {
             min-height: 100vh;
             display: flex;
-            justify-content: center;
-            align-items: center;
-            padding: 24px;
-            background: var(--bg-gradient);
+            flex-direction: column;
+            background:
+                radial-gradient(circle at 82% 14%, rgba(37, 99, 235, 0.24) 0%, transparent 42%),
+                radial-gradient(circle at 16% 80%, rgba(37, 99, 235, 0.14) 0%, transparent 46%),
+                linear-gradient(155deg, #070C1A 0%, #0D162C 52%, #080E1E 100%);
             color: var(--text-body);
-            transition: background 0.25s ease, color 0.25s ease;
-            position: relative;
+            font-size: 15px;
+            -webkit-font-smoothing: antialiased;
         }
 
-        .auth-theme-toggle {
-            position: fixed;
-            top: 20px;
-            right: 24px;
-            z-index: 100;
+        .auth-topbar {
+            width: 100%;
+            padding: 18px 28px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
         }
 
-        .auth-theme-btn {
+        .auth-back-btn {
             display: inline-flex;
             align-items: center;
-            gap: 8px;
-            padding: 9px 16px;
-            border-radius: 20px;
+            gap: 7px;
+            padding: 9px 15px;
+            border-radius: 10px;
             border: 1px solid var(--input-border);
-            background: var(--card-bg);
+            background: rgba(15, 23, 42, 0.72);
             color: var(--text-heading);
-            cursor: pointer;
+            text-decoration: none;
             font-size: 13px;
             font-weight: 600;
-            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
-            transition: all 0.2s ease;
+            white-space: nowrap;
+            transition: border-color 0.16s ease, color 0.16s ease;
         }
 
-        .auth-theme-btn:hover {
-            transform: translateY(-1px);
-            border-color: #2563eb;
-            color: #2563eb;
+        .auth-back-btn:hover {
+            border-color: var(--primary);
+            color: #60A5FA;
+        }
+
+        .auth-stage {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 12px 18px 44px;
         }
 
         .register-container {
             width: 100%;
-            max-width: 490px;
-            background: var(--card-bg);
-            padding: 38px;
-            border-radius: 20px;
-            box-shadow: var(--card-shadow);
+            max-width: 580px;
+            background: var(--surface);
             border: 1px solid var(--card-border);
-            transition: background 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
-        }
-
-        .brand {
-            text-align: center;
-            margin-bottom: 20px;
-        }
-
-        .brand-icon {
-            width: 62px;
-            height: 62px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            margin: 0 auto 14px;
-            border-radius: 16px;
-            background: linear-gradient(135deg, #2563eb, #1d4ed8);
-            color: white;
-            box-shadow: 0 10px 24px rgba(37, 99, 235, 0.28);
-        }
-
-        .brand h2 {
-            font-size: 23px;
-            font-weight: 800;
-            color: var(--text-heading);
-            letter-spacing: 0.4px;
-            margin-bottom: 4px;
-        }
-
-        .brand h2 span {
-            color: #3b82f6;
-        }
-
-        .subtitle {
-            color: var(--text-muted);
-            font-size: 14px;
+            border-radius: 18px;
+            padding: 34px 34px 28px;
+            box-shadow: var(--card-shadow);
         }
 
         .welcome {
-            margin-bottom: 18px;
-            text-align: center;
+            margin-bottom: 22px;
         }
 
-        .welcome h3 {
-            font-size: 19px;
-            font-weight: 700;
+        .welcome h1 {
+            font-size: 24px;
+            font-weight: 800;
             color: var(--text-heading);
-            margin-bottom: 4px;
+            letter-spacing: -0.02em;
+            margin-bottom: 5px;
         }
 
         .welcome p {
-            font-size: 13.5px;
+            font-size: 14px;
             color: var(--text-muted);
+            line-height: 1.5;
         }
 
-        /* ACCOUNT TYPE SWITCHER */
-        .role-tabs {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 8px;
-            background: var(--tab-bg);
-            padding: 5px;
-            border-radius: 12px;
-            margin-bottom: 16px;
-        }
-
-        .role-tab-btn {
-            border: none;
-            background: transparent;
-            color: var(--text-muted);
-            padding: 10px 12px;
-            border-radius: 9px;
-            font-size: 13.5px;
-            font-weight: 700;
-            cursor: pointer;
+        .preview-banner {
             display: flex;
             align-items: center;
             justify-content: center;
-            gap: 7px;
-            transition: all 0.2s ease;
-        }
-
-        .role-tab-btn.active {
-            background: #2563eb;
-            color: #ffffff;
-            box-shadow: 0 4px 12px rgba(37, 99, 235, 0.25);
-        }
-
-        .staff-notice {
-            background: rgba(37, 99, 235, 0.06);
-            border: 1px solid rgba(37, 99, 235, 0.25);
-            border-radius: 10px;
-            padding: 11px 14px;
-            font-size: 12.5px;
-            color: var(--text-body);
-            line-height: 1.5;
+            gap: 8px;
+            padding: 10px 14px;
             margin-bottom: 18px;
-            display: flex;
-            align-items: flex-start;
-            gap: 10px;
+            border-radius: 10px;
+            background: rgba(217, 119, 6, 0.14);
+            border: 1px solid rgba(217, 119, 6, 0.45);
+            color: #F59E0B;
+            font-size: 12.5px;
+            font-weight: 800;
+            letter-spacing: 0.04em;
+            text-align: center;
         }
 
         .admin-notice {
-            background: rgba(245, 158, 11, 0.08);
-            border: 1px solid rgba(245, 158, 11, 0.35);
-            border-radius: 10px;
-            padding: 11px 14px;
-            font-size: 12.5px;
-            color: var(--text-body);
-            line-height: 1.5;
-            margin-bottom: 18px;
             display: flex;
             align-items: flex-start;
             gap: 10px;
+            padding: 11px 14px;
+            margin-bottom: 18px;
+            border-radius: 10px;
+            background: rgba(37, 99, 235, 0.12);
+            border: 1px solid rgba(59, 130, 246, 0.30);
+            color: #CBD5E1;
+            font-size: 13px;
+            line-height: 1.5;
+        }
+
+        .admin-notice strong {
+            color: #F8FAFC;
+        }
+
+        .error {
+            background: rgba(220, 38, 38, 0.12);
+            border: 1px solid rgba(248, 113, 113, 0.35);
+            color: #FCA5A5;
+            padding: 12px 14px;
+            border-radius: 10px;
+            font-size: 13px;
+            font-weight: 600;
+            margin-bottom: 18px;
+        }
+
+        .error p + p {
+            margin-top: 4px;
+        }
+
+        .grid-3 {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 12px;
+        }
+
+        .grid-2 {
+            display: grid;
+            grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+            gap: 12px;
         }
 
         .form-group {
@@ -239,9 +182,14 @@
         label {
             display: block;
             margin-bottom: 6px;
+            font-size: 13px;
             font-weight: 600;
-            font-size: 14px;
             color: var(--text-heading);
+        }
+
+        label .opt {
+            font-weight: 500;
+            color: var(--text-muted);
         }
 
         .input-wrap {
@@ -250,38 +198,42 @@
             align-items: center;
         }
 
-        input {
+        input,
+        select {
             width: 100%;
-            padding: 12px 14px;
+            padding: 11px 13px;
             border: 1px solid var(--input-border);
             border-radius: 10px;
             background: var(--input-bg);
             color: var(--input-text);
-            font-size: 15px;
+            font-size: 14.5px;
             outline: none;
-            transition: 0.2s ease;
+            transition: border-color 0.16s ease, box-shadow 0.16s ease;
+        }
+
+        select option {
+            background: #0F172A;
+            color: #F8FAFC;
         }
 
         input.has-toggle {
             padding-right: 44px;
         }
 
-        input.is-invalid {
-            border-color: #ef4444;
+        input.is-invalid,
+        select.is-invalid {
+            border-color: #EF4444;
         }
 
-        input::placeholder {
-            color: var(--text-muted);
-        }
-
-        input:focus {
-            border-color: #3b82f6;
-            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.16);
+        input:focus,
+        select:focus {
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.22);
         }
 
         .toggle-pw-btn {
             position: absolute;
-            right: 10px;
+            right: 8px;
             background: transparent;
             border: none;
             color: var(--text-muted);
@@ -290,28 +242,34 @@
             display: inline-flex;
             align-items: center;
             justify-content: center;
-            border-radius: 6px;
+            border-radius: 8px;
         }
 
         .toggle-pw-btn:hover {
-            color: #2563eb;
+            color: var(--text-heading);
+        }
+
+        .field-hint {
+            margin-top: 5px;
+            font-size: 12px;
+            color: var(--text-muted);
         }
 
         .field-error {
-            color: #dc2626;
-            font-size: 12.5px;
+            color: #F87171;
+            font-size: 12px;
             margin-top: 5px;
-            font-weight: 500;
+            font-weight: 600;
         }
 
         .register-button {
             width: 100%;
-            padding: 13px 16px;
-            margin-top: 8px;
-            background: linear-gradient(135deg, #2563eb, #1d4ed8);
+            padding: 13px 18px;
+            margin-top: 6px;
+            background: var(--primary);
             border: none;
             border-radius: 10px;
-            color: white;
+            color: #FFFFFF;
             font-weight: 700;
             cursor: pointer;
             font-size: 15px;
@@ -319,118 +277,103 @@
             align-items: center;
             justify-content: center;
             gap: 8px;
-            transition: 0.2s ease;
-            box-shadow: 0 5px 15px rgba(37, 99, 235, 0.25);
+            transition: background 0.16s ease;
         }
 
         .register-button:hover:not(:disabled) {
-            background: linear-gradient(135deg, #1d4ed8, #1e40af);
-            transform: translateY(-1px);
-            box-shadow: 0 8px 20px rgba(37, 99, 235, 0.35);
+            background: var(--primary-hover);
         }
 
         .register-button:disabled {
-            opacity: 0.72;
+            opacity: 0.65;
             cursor: not-allowed;
         }
 
         .links {
-            text-align: center;
             margin-top: 18px;
-            font-size: 13px;
+            padding-top: 16px;
+            border-top: 1px solid var(--divider);
+            text-align: center;
+            font-size: 13.5px;
             color: var(--text-muted);
         }
 
-        a {
-            color: #2563eb;
-            font-weight: 600;
+        .links a {
+            color: #60A5FA;
+            font-weight: 700;
             text-decoration: none;
-            transition: 0.2s ease;
+            margin-left: 4px;
         }
 
-        a:hover {
-            color: #1d4ed8;
+        .links a:hover {
             text-decoration: underline;
         }
 
-        .error {
-            background: #fef2f2;
-            color: #b91c1c;
-            border: 1px solid #fecaca;
-            padding: 12px 14px;
-            border-radius: 10px;
-            margin-bottom: 16px;
-            font-size: 13px;
-            line-height: 1.5;
-        }
-
-        .footer {
-            margin-top: 20px;
-            padding-top: 15px;
-            border-top: 1px solid var(--footer-border);
-            text-align: center;
-            color: var(--text-muted);
-            font-size: 11px;
-        }
-
-        @media (max-width: 480px) {
-            body { padding: 16px 10px !important; }
-            .register-container { padding: 24px 16px !important; border-radius: 14px !important; }
-            .auth-theme-toggle { top: 10px !important; right: 12px !important; }
+        @media (max-width: 600px) {
+            .auth-topbar {
+                padding: 14px 16px;
+            }
+            .register-container {
+                padding: 24px 18px 22px;
+            }
+            .grid-3,
+            .grid-2 {
+                grid-template-columns: 1fr;
+                gap: 0;
+            }
         }
     </style>
 </head>
-
 <body>
 
 @php
     $hasAdmin = $hasAdmin ?? false;
+    $isPreview = $isPreview ?? false;
+    $initialType = ($isPreview || !$hasAdmin)
+        ? 'admin'
+        : (in_array(old('account_type'), ['staff', 'procurement', 'admin'], true) ? old('account_type') : 'staff');
 @endphp
 
-<div class="auth-theme-toggle">
-    <button type="button" class="auth-theme-btn" onclick="toggleAuthTheme()" id="authThemeBtn" title="Switch White / Dark Mode">
-        <i data-lucide="moon" id="authThemeIcon" style="width: 16px; height: 16px;"></i>
-        <span id="authThemeText">Dark Mode</span>
-    </button>
-</div>
+<header class="auth-topbar">
+    <a href="{{ route('home') }}" style="text-decoration: none; display: inline-flex; align-items: center;" aria-label="INVENTRA Home">
+        <x-inventra-logo size="sm" :showTagline="true" />
+    </a>
 
-<div class="register-container">
+    <a href="{{ route('home') }}" class="auth-back-btn">
+        <i data-lucide="arrow-left" style="width: 15px; height: 15px;"></i>
+        <span>Back to home</span>
+    </a>
+</header>
 
-    <div class="brand" style="display:flex; flex-direction:column; align-items:center; gap:6px; margin-bottom:22px;">
-        <x-inventra-logo size="md" :showTagline="true" />
-        <p class="subtitle" style="margin-top:4px;">Gym Supplement Inventory Management System</p>
-    </div>
+<main class="auth-stage">
+    <div class="register-container">
 
-    <div class="welcome">
-        <h3 id="registerHeading">{{ $hasAdmin ? 'Public Registration Disabled' : 'First Admin Setup' }}</h3>
-        <p id="registerSubheading">
-            @if($hasAdmin)
-                All Admin, Inventory Staff, and Procurement Officer accounts are created by an Administrator through User Account Management.
-            @else
-                No Administrator exists yet. Create the initial Admin account to initialize INVENTRA.
-            @endif
-        </p>
-    </div>
-
-    @if($hasAdmin)
-        <div class="admin-notice" style="display: flex;">
-            <i data-lucide="shield-check" style="width: 17px; height: 17px; color: #2563eb; flex-shrink: 0; margin-top: 1px;"></i>
-            <div>
-                <strong>Admin-Managed Accounts:</strong> Public self-registration for employee accounts is disabled. Please sign in or contact your system Administrator to have your account created.
+        @if($isPreview)
+            <div role="status" class="preview-banner">
+                <i data-lucide="eye" style="width: 16px; height: 16px; flex-shrink: 0;"></i>
+                <span>DEMONSTRATION PREVIEW — NO ACCOUNT WILL BE CREATED.</span>
             </div>
+        @endif
+
+        <div class="welcome">
+            <h1 id="registerHeading">{{ ($isPreview || !$hasAdmin) ? 'First Admin Setup' : 'Create your account' }}</h1>
+            <p id="registerSubheading">
+                @if($isPreview || !$hasAdmin)
+                    No Administrator exists yet. Create the initial Admin account to initialize INVENTRA.
+                @else
+                    An Administrator will review and activate Staff and Procurement accounts.
+                @endif
+            </p>
         </div>
 
-        <a href="{{ route('login') }}" class="register-button" style="text-decoration: none;">
-            <span>Proceed to Sign In</span>
-            <i data-lucide="arrow-right" style="width: 16px; height: 16px;"></i>
-        </a>
-    @else
-        <div class="admin-notice" style="display: flex;">
-            <i data-lucide="key-round" style="width: 17px; height: 17px; color: #d97706; flex-shrink: 0; margin-top: 1px;"></i>
-            <div>
-                <strong>First Admin Setup:</strong> No Administrator account exists yet. Create the initial Admin account below. Once created, public registration is automatically disabled and all accounts are managed inside User Account Management.
+        @if(!$hasAdmin || $isPreview)
+            <div class="admin-notice">
+                <i data-lucide="key-round" style="width: 17px; height: 17px; color: #F59E0B; flex-shrink: 0; margin-top: 2px;"></i>
+                <div>
+                    <strong>First Admin Setup:</strong> No Administrator account exists yet. Create the initial Admin account below without an authorization code.
+                </div>
             </div>
-        </div>
+        @endif
 
         @if(isset($errors) && $errors->any())
             <div class="error">
@@ -440,19 +383,22 @@
             </div>
         @endif
 
-        <form action="{{ route('register.store') }}" method="POST" id="registerForm">
-            @csrf
-            <input type="hidden" name="account_type" id="accountTypeInput" value="admin">
+        @if($isPreview)
+            <form action="javascript:void(0)" method="GET" onsubmit="return false;" id="registerForm" novalidate>
+        @else
+            <form action="{{ route('register.store') }}" method="POST" id="registerForm">
+                @csrf
+        @endif
 
-            <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px;">
+            <div class="grid-3">
                 <div class="form-group">
-                    <label for="first_name">First Name *</label>
+                    <label for="first_name">First name *</label>
                     <input
                         type="text"
                         id="first_name"
                         name="first_name"
                         value="{{ old('first_name') }}"
-                        placeholder="First name"
+                        placeholder="Juan"
                         autocomplete="given-name"
                         class="{{ (isset($errors) && $errors->has('first_name')) ? 'is-invalid' : '' }}"
                         required
@@ -463,13 +409,13 @@
                 </div>
 
                 <div class="form-group">
-                    <label for="middle_name">Middle Name (Optional)</label>
+                    <label for="middle_name">Middle name <span class="opt">(optional)</span></label>
                     <input
                         type="text"
                         id="middle_name"
                         name="middle_name"
                         value="{{ old('middle_name') }}"
-                        placeholder="Middle name"
+                        placeholder="Santos"
                         autocomplete="additional-name"
                         class="{{ (isset($errors) && $errors->has('middle_name')) ? 'is-invalid' : '' }}"
                     >
@@ -477,17 +423,15 @@
                         <div class="field-error">{{ $errors->first('middle_name') }}</div>
                     @endif
                 </div>
-            </div>
 
-            <div style="display:grid; grid-template-columns:2fr 1fr; gap:12px;">
                 <div class="form-group">
-                    <label for="last_name">Last Name *</label>
+                    <label for="last_name">Last name *</label>
                     <input
                         type="text"
                         id="last_name"
                         name="last_name"
                         value="{{ old('last_name') }}"
-                        placeholder="Last name"
+                        placeholder="Dela Cruz"
                         autocomplete="family-name"
                         class="{{ (isset($errors) && $errors->has('last_name')) ? 'is-invalid' : '' }}"
                         required
@@ -496,14 +440,32 @@
                         <div class="field-error">{{ $errors->first('last_name') }}</div>
                     @endif
                 </div>
+            </div>
+
+            <div class="grid-2">
+                <div class="form-group">
+                    <label for="email">Email address *</label>
+                    <input
+                        type="email"
+                        id="email"
+                        name="email"
+                        value="{{ old('email') }}"
+                        placeholder="name@inventra.com"
+                        autocomplete="email"
+                        class="{{ (isset($errors) && $errors->has('email')) ? 'is-invalid' : '' }}"
+                        required
+                    >
+                    @if(isset($errors) && $errors->has('email'))
+                        <div class="field-error">{{ $errors->first('email') }}</div>
+                    @endif
+                </div>
 
                 <div class="form-group">
-                    <label for="name_suffix">Suffix (Optional)</label>
+                    <label for="name_suffix">Suffix <span class="opt">(optional)</span></label>
                     <select
                         id="name_suffix"
                         name="name_suffix"
                         class="{{ (isset($errors) && $errors->has('name_suffix')) ? 'is-invalid' : '' }}"
-                        style="width:100%; padding:12px 12px; border:1px solid var(--input-border); border-radius:10px; font-size:15px; background:var(--input-bg); color:var(--input-text);"
                     >
                         <option value="">None</option>
                         @foreach(['Jr.', 'Sr.', 'II', 'III', 'IV'] as $suffix)
@@ -516,31 +478,60 @@
                 </div>
             </div>
 
-            <div class="form-group">
-                <label for="email">Email Address</label>
-                <input
-                    type="email"
-                    id="email"
-                    name="email"
-                    value="{{ old('email') }}"
-                    placeholder="you@example.com"
-                    autocomplete="email"
-                    class="{{ (isset($errors) && $errors->has('email')) ? 'is-invalid' : '' }}"
-                    required
-                >
-                @if(isset($errors) && $errors->has('email'))
-                    <div class="field-error">{{ $errors->first('email') }}</div>
-                @endif
-            </div>
+            @if($hasAdmin && !$isPreview)
+                <div class="form-group">
+                    <label for="accountTypeSelect">Account role *</label>
+                    <select
+                        id="accountTypeSelect"
+                        name="account_type"
+                        onchange="handleRoleSelection(this.value)"
+                        class="{{ (isset($errors) && $errors->has('account_type')) ? 'is-invalid' : '' }}"
+                        required
+                    >
+                        <option value="staff" {{ $initialType === 'staff' ? 'selected' : '' }}>Staff (Inventory Staff — requires Admin activation)</option>
+                        <option value="procurement" {{ $initialType === 'procurement' ? 'selected' : '' }}>Procurement (Procurement Officer — requires Admin activation)</option>
+                        <option value="admin" {{ $initialType === 'admin' ? 'selected' : '' }}>Administrator (Requires 15-minute Authorization Code)</option>
+                    </select>
+                    <div class="field-hint" id="roleHintText">
+                        @if($initialType === 'admin')
+                            Administrator accounts require a single-use, 15-minute authorization code from an existing Admin.
+                        @else
+                            Newly registered Staff and Procurement accounts start as inactive until activated by an Administrator.
+                        @endif
+                    </div>
+                    @if(isset($errors) && $errors->has('account_type'))
+                        <div class="field-error">{{ $errors->first('account_type') }}</div>
+                    @endif
+                </div>
+
+                <div class="form-group" id="adminCodeGroup" style="display: {{ $initialType === 'admin' ? 'block' : 'none' }};">
+                    <label for="admin_authorization_code">Admin Registration Authorization Code *</label>
+                    <input
+                        type="text"
+                        id="admin_authorization_code"
+                        name="admin_authorization_code"
+                        value="{{ old('admin_authorization_code') }}"
+                        placeholder="Enter 15-minute single-use code"
+                        autocomplete="off"
+                        class="{{ (isset($errors) && $errors->has('admin_authorization_code')) ? 'is-invalid' : '' }}"
+                        {{ $initialType === 'admin' ? 'required' : 'disabled' }}
+                    >
+                    @if(isset($errors) && $errors->has('admin_authorization_code'))
+                        <div class="field-error">{{ $errors->first('admin_authorization_code') }}</div>
+                    @endif
+                </div>
+            @else
+                <input type="hidden" name="account_type" value="admin">
+            @endif
 
             <div class="form-group">
-                <label for="password">Password</label>
+                <label for="password">Password *</label>
                 <div class="input-wrap">
                     <input
                         type="password"
                         id="password"
                         name="password"
-                        placeholder="Minimum 8 characters"
+                        placeholder="Create a password"
                         autocomplete="new-password"
                         minlength="8"
                         class="has-toggle {{ (isset($errors) && $errors->has('password')) ? 'is-invalid' : '' }}"
@@ -550,19 +541,20 @@
                         <i data-lucide="eye" style="width: 18px; height: 18px;"></i>
                     </button>
                 </div>
+                <div class="field-hint">Use 8 or more characters.</div>
                 @if(isset($errors) && $errors->has('password'))
                     <div class="field-error">{{ $errors->first('password') }}</div>
                 @endif
             </div>
 
             <div class="form-group">
-                <label for="password_confirmation">Confirm Password</label>
+                <label for="password_confirmation">Confirm password *</label>
                 <div class="input-wrap">
                     <input
                         type="password"
                         id="password_confirmation"
                         name="password_confirmation"
-                        placeholder="Re-enter password"
+                        placeholder="Re-enter your password"
                         autocomplete="new-password"
                         minlength="8"
                         class="has-toggle"
@@ -574,59 +566,28 @@
                 </div>
             </div>
 
-            <button type="submit" class="register-button" id="registerSubmitBtn">
-                <span id="registerBtnLabel">Create Initial Admin Account</span>
-                <i data-lucide="arrow-right" style="width: 16px; height: 16px;"></i>
-            </button>
+            @if($isPreview)
+                <button type="button" class="register-button" id="registerSubmitBtn" disabled aria-disabled="true" title="Preview mode only — account creation is disabled">
+                    <span id="registerBtnLabel">Create Initial Admin Account</span>
+                    <i data-lucide="lock" style="width: 16px; height: 16px;"></i>
+                </button>
+            @else
+                <button type="submit" class="register-button" id="registerSubmitBtn">
+                    <span id="registerBtnLabel">{{ !$hasAdmin ? 'Create Initial Admin Account' : 'Create account' }}</span>
+                </button>
+            @endif
         </form>
-    @endif
 
-    <div class="links">
-        Already have an account?
-        <div style="display: flex; justify-content: center; align-items: center; gap: 10px; margin-top: 6px;">
+        <div class="links">
+            Already have an account?
             <a href="{{ route('login') }}">Sign In</a>
         </div>
-    </div>
 
-    <div class="footer">
-        INVENTRA: Gym Supplement Inventory Management System
     </div>
-
-</div>
+</main>
 
 <script src="https://unpkg.com/lucide@latest"></script>
 <script>
-    function applyAuthTheme(theme) {
-        const isDark = theme === 'dark';
-        if (isDark) {
-            document.documentElement.classList.add('dark');
-            document.body.classList.add('dark-mode');
-            document.documentElement.setAttribute('data-theme', 'dark');
-            localStorage.setItem('gym_theme', 'dark');
-        } else {
-            document.documentElement.classList.remove('dark');
-            document.body.classList.remove('dark-mode');
-            document.documentElement.setAttribute('data-theme', 'light');
-            localStorage.setItem('gym_theme', 'light');
-        }
-
-        const themeText = document.getElementById('authThemeText');
-        const themeIcon = document.getElementById('authThemeIcon');
-        if (themeText && themeIcon) {
-            themeText.textContent = isDark ? 'White Mode' : 'Dark Mode';
-            themeIcon.setAttribute('data-lucide', isDark ? 'sun' : 'moon');
-        }
-
-        if (window.lucide) {
-            lucide.createIcons();
-        }
-    }
-
-    function toggleAuthTheme() {
-        const current = localStorage.getItem('gym_theme') || 'dark';
-        applyAuthTheme(current === 'dark' ? 'light' : 'dark');
-    }
-
     function togglePasswordVisibility(inputId, btn) {
         const input = document.getElementById(inputId);
         if (!input) return;
@@ -639,48 +600,32 @@
         }
     }
 
-    const requiresAdminCode = {{ $hasAdmin ? 'true' : 'false' }};
-
-    function selectAccountType(type) {
-        const isAdmin = type === 'admin';
-        document.getElementById('accountTypeInput').value = isAdmin ? 'admin' : 'staff';
-
-        document.getElementById('tabStaffBtn').classList.toggle('active', !isAdmin);
-        document.getElementById('tabAdminBtn').classList.toggle('active', isAdmin);
-
-        document.getElementById('staffNoticeBox').style.display = isAdmin ? 'none' : 'flex';
-        document.getElementById('adminNoticeBox').style.display = isAdmin ? 'flex' : 'none';
-
+    function handleRoleSelection(role) {
+        const isAdmin = role === 'admin';
         const codeGroup = document.getElementById('adminCodeGroup');
         const codeInput = document.getElementById('admin_authorization_code');
-        const showCode = isAdmin && requiresAdminCode;
-        codeGroup.style.display = showCode ? 'block' : 'none';
-        codeInput.disabled = !showCode;
-        codeInput.required = showCode;
+        const hintEl = document.getElementById('roleHintText');
 
-        document.getElementById('registerHeading').textContent = isAdmin
-            ? (requiresAdminCode ? 'Create Admin Account' : 'First Admin Setup')
-            : 'Create Staff Account';
-        document.getElementById('registerSubheading').textContent = isAdmin
-            ? (requiresAdminCode
-                ? 'Requires a single-use, 15-minute authorization code from an existing Admin.'
-                : 'No Administrator exists yet. Create the initial Admin account without an authorization code.')
-            : 'Set up your credentials for daily supplement inventory operations.';
-        document.getElementById('registerBtnLabel').textContent = isAdmin ? 'Create Admin Account' : 'Create Staff Account';
+        if (codeGroup) codeGroup.style.display = isAdmin ? 'block' : 'none';
+        if (codeInput) {
+            codeInput.disabled = !isAdmin;
+            codeInput.required = isAdmin;
+        }
+        if (hintEl) {
+            hintEl.textContent = isAdmin
+                ? 'Administrator accounts require a single-use, 15-minute authorization code from an existing Admin.'
+                : 'Newly registered Staff and Procurement accounts start as inactive until activated by an Administrator.';
+        }
     }
 
-    document.addEventListener('DOMContentLoaded', function() {
-        const current = localStorage.getItem('gym_theme') || 'dark';
-        applyAuthTheme(current);
-        if (window.lucide) {
-            lucide.createIcons();
-        }
+    document.addEventListener('DOMContentLoaded', function () {
+        if (window.lucide) lucide.createIcons();
 
         const registerForm = document.getElementById('registerForm');
         const submitBtn = document.getElementById('registerSubmitBtn');
         const btnLabel = document.getElementById('registerBtnLabel');
-        if (registerForm && submitBtn && btnLabel) {
-            registerForm.addEventListener('submit', function() {
+        if (registerForm && submitBtn && btnLabel && !submitBtn.disabled) {
+            registerForm.addEventListener('submit', function () {
                 submitBtn.disabled = true;
                 btnLabel.textContent = 'Creating account...';
             });

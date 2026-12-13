@@ -1840,22 +1840,54 @@ html.dark .inv-pselect-option.is-selected {
 .status-badge,
 .stock-badge,
 .category-badge,
-.sales-badge,
-.section-badge,
 .dup-badge,
+.pill {
+    white-space: nowrap !important;
+    word-break: normal !important;
+    overflow-wrap: normal !important;
+    line-height: 1.3 !important;
+    height: auto !important;
+    box-sizing: border-box !important;
+}
+
+/* Allow long header/filter badges to wrap cleanly at word boundaries (never mid-word) */
+.section-header .badge,
+.section-header .sales-badge,
+.section-header .section-badge,
+.panel-header .badge,
+.panel-header .sales-badge,
 .notif-pill,
-.pill,
-span[style*="border-radius: 20px"],
-span[style*="border-radius:20px"],
-span[style*="border-radius: 999px"],
-span[style*="border-radius:999px"] {
+.section-header span[style*="border-radius: 20px"],
+.section-header span[style*="border-radius:20px"],
+.section-header span[style*="border-radius: 999px"],
+.panel-header span[style*="border-radius: 20px"],
+.panel-header span[style*="border-radius:20px"] {
     max-width: 100% !important;
     white-space: normal !important;
-    overflow-wrap: anywhere !important;
-    word-break: break-word !important;
+    overflow-wrap: break-word !important;
+    word-break: normal !important;
     line-height: 1.35 !important;
     height: auto !important;
     box-sizing: border-box !important;
+}
+
+/* Prevent table cell text/badges from overlapping adjacent columns */
+table {
+    table-layout: auto !important;
+}
+
+table td {
+    vertical-align: middle;
+}
+
+table td.product-name {
+    white-space: nowrap;
+    padding-right: 18px !important;
+}
+
+table td .dup-badge {
+    margin-left: 6px;
+    vertical-align: middle;
 }
 
 .table-wrapper,

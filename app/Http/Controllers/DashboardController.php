@@ -6,6 +6,7 @@ use App\Models\AdminAuthorizationCode;
 use App\Models\Product;
 use App\Services\InventoryService;
 use App\Services\DashboardQueueService;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Schema;
 
 class DashboardController extends Controller
@@ -22,7 +23,13 @@ class DashboardController extends Controller
         $outOfStockCount   = $metrics['outOfStockCount'];
         $expiredCount      = $metrics['expiredCount'];
         $inventoryValue    = $metrics['totalCostValue'];
-        $retailValue       = $metrics['totalRetailValue'];
+        $today             = Carbon::today()->toDateString();
+        $sixtyDaysOut      = Carbon::today()->addDays(60)->toDateString();
+        $expiringSoonCount = Product::query()
+            ->whereNotNull('expiration_date')
+            ->whereDate('expiration_date', '>=', $today)
+            ->whereDate('expiration_date', '<=', $sixtyDaysOut)
+            ->count();
 
         // Recently registered / cataloged supplements
         $recentProducts = Product::with(['supplier', 'category'])->latest()->take(6)->get();
@@ -52,7 +59,7 @@ class DashboardController extends Controller
             'outOfStockCount',
             'expiredCount',
             'inventoryValue',
-            'retailValue',
+            'expiringSoonCount',
             'recentProducts',
             'criticalStockList',
             'authorizationCodes',

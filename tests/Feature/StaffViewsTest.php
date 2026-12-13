@@ -86,9 +86,11 @@ class StaffViewsTest extends TestCase
         $this->assertStringContainsString('Create Initial Admin Account', $bootstrapHtml);
         $this->assertStringContainsString(route('register.store'), $bootstrapHtml);
 
-        $disabledHtml = view('auth.register', ['hasAdmin' => true])->render();
-        $this->assertStringContainsString('Public Registration Disabled', $disabledHtml);
-        $this->assertStringContainsString('Proceed to Sign In', $disabledHtml);
+        $publicHtml = view('auth.register', ['hasAdmin' => true])->render();
+        $this->assertStringContainsString('Staff', $publicHtml);
+        $this->assertStringContainsString('Procurement', $publicHtml);
+        $this->assertStringContainsString('Administrator', $publicHtml);
+        $this->assertStringContainsString('name="admin_authorization_code"', $publicHtml);
     }
 
     public function test_landing_page_renders_with_welcome_supplement_pictures_and_login_option(): void

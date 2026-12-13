@@ -9,13 +9,10 @@
     <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 15px; margin-bottom: 24px;">
         <div>
             <h1 style="font-size: 28px; font-weight: 800; color: var(--text-dark); margin: 0 0 6px 0;">User Account Management</h1>
-            <p style="color: var(--text-muted); font-size: 14px; margin: 0;">Create, edit, activate, deactivate, and manage Admin, Inventory Staff, and Procurement Officer accounts in one place.</p>
+            <p style="color: var(--text-muted); font-size: 14px; margin: 0;">View, edit, activate, deactivate, and manage Admin, Inventory Staff, and Procurement Officer accounts in one place.</p>
         </div>
 
         <div style="display: flex; gap: 10px; flex-wrap: wrap;">
-            <a href="{{ route('admin.staff.create') }}" style="display: inline-flex; align-items: center; gap: 8px; background: #2563eb; color: white; padding: 10px 18px; border-radius: 9px; text-decoration: none; font-weight: 700; font-size: 13.5px;">
-                <i data-lucide="user-plus" style="width: 16px; height: 16px;"></i> Create Account
-            </a>
             <a href="{{ route('dashboard') }}" style="display: inline-flex; align-items: center; gap: 8px; background: var(--card-bg); color: var(--text-dark); border: 1px solid var(--border); padding: 10px 16px; border-radius: 9px; text-decoration: none; font-weight: 600; font-size: 13.5px;">
                 <i data-lucide="arrow-left" style="width: 16px; height: 16px;"></i> Dashboard
             </a>

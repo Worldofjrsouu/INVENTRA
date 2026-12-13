@@ -17,8 +17,9 @@ class ProductController extends Controller
     public function index(Request $request)
     {
         $search = $request->input('search');
+        $tab = $request->query('tab') === 'archived' ? 'archived' : 'active';
 
-        $products = Product::query()
+        $products = ($tab === 'archived' ? Product::onlyTrashed() : Product::query())
             ->with(['supplier', 'category'])
             ->when($search, function ($query, $search) {
                 $query->where(function ($q) use ($search) {
@@ -33,7 +34,9 @@ class ProductController extends Controller
             ->paginate(15)
             ->withQueryString();
 
-        return view('products.index', compact('products', 'search'));
+        $archivedCount = Product::onlyTrashed()->count();
+
+        return view('products.index', compact('products', 'search', 'tab', 'archivedCount'));
     }
 
     public function create()
@@ -150,6 +153,18 @@ class ProductController extends Controller
 
         return redirect()->route('products.index')
             ->with('success', "Product \"{$name}\" permanently deleted.");
+    }
+
+    /**
+     * Restore an archived (soft-deleted) product back to the active catalog.
+     */
+    public function restore(int $id)
+    {
+        $product = Product::onlyTrashed()->findOrFail($id);
+        $product->restore();
+
+        return redirect()->route('products.index')
+            ->with('success', "Product \"{$product->product_name}\" restored successfully.");
     }
 
     private function findDuplicateProduct(array $validated, ?int $ignoreId = null): ?Product

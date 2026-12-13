@@ -935,7 +935,7 @@
             }
         }
     </style>
-    <link rel="stylesheet" href="{{ asset('css/inventra-theme.css') }}?v=20261213-9">
+    <link rel="stylesheet" href="{{ asset('css/inventra-theme.css') }}?v=20261213-10">
 </head>
 <body>
 

@@ -72,20 +72,21 @@ class AuthController extends Controller
         return view('auth.register', compact('hasAdmin'));
     }
 
+    // LOCAL-ONLY FIRST ADMIN SETUP PREVIEW (NON-FUNCTIONAL DEMONSTRATION VIEW)
+    public function previewFirstAdmin()
+    {
+        abort_unless(app()->environment('local'), 404);
+
+        return view('auth.register', [
+            'hasAdmin'  => false,
+            'isPreview' => true,
+        ]);
+    }
+
     public function register(Request $request)
     {
-        $accountType = $request->input('account_type', 'staff');
-
-        // Public self-registration for Staff and Procurement Officer accounts is disabled.
-        // All employee accounts must be created by an authenticated Admin via User Account Management.
-        if ($accountType !== 'admin') {
-            throw ValidationException::withMessages([
-                'account_type' => 'Public self-registration is disabled. All employee accounts must be created by an Administrator through User Account Management.',
-            ]);
-        }
-
         $validated = $request->validate([
-            'account_type'             => 'required|in:admin',
+            'account_type'             => 'required|in:admin,staff,procurement',
             'name'                     => 'nullable|string|max:255',
             'first_name'               => 'required_without:name|string|max:100',
             'middle_name'              => 'nullable|string|max:100',
@@ -95,6 +96,13 @@ class AuthController extends Controller
             'password'                 => 'required|min:8|confirmed',
             'admin_authorization_code' => 'nullable|string|max:64',
         ]);
+
+        // Server-side role mapping (never trust an arbitrary `role` field from the request)
+        $assignedRole = match ($validated['account_type']) {
+            'admin'       => 'admin',
+            'procurement' => 'procurement',
+            default       => 'staff',
+        };
 
         $firstName = trim((string) ($validated['first_name'] ?? ''));
         $middleName = trim((string) ($validated['middle_name'] ?? ''));
@@ -113,6 +121,28 @@ class AuthController extends Controller
         $validated['middle_name'] = $middleName !== '' ? $middleName : null;
         $validated['last_name'] = $lastName !== '' ? $lastName : null;
         $validated['name_suffix'] = $nameSuffix !== '' ? $nameSuffix : null;
+
+        // Public Staff & Procurement registrations always start as inactive and require Admin activation.
+        if ($assignedRole === 'staff' || $assignedRole === 'procurement') {
+            User::create([
+                'name'        => $validated['name'],
+                'first_name'  => $validated['first_name'],
+                'middle_name' => $validated['middle_name'],
+                'last_name'   => $validated['last_name'],
+                'name_suffix' => $validated['name_suffix'],
+                'email'       => $validated['email'],
+                'password'    => Hash::make($validated['password']),
+                'role'        => $assignedRole,
+                'status'      => 'inactive',
+            ]);
+
+            $roleLabel = $assignedRole === 'procurement' ? 'Procurement Officer' : 'Inventory Staff';
+
+            return redirect('/login')->with(
+                'success',
+                "Your {$roleLabel} account has been registered and is pending Administrator activation. You may sign in once an Admin activates your account."
+            );
+        }
 
         $isFirstAdmin = false;
 
@@ -140,7 +170,7 @@ class AuthController extends Controller
             $rawCode = trim((string) ($validated['admin_authorization_code'] ?? ''));
             if ($rawCode === '') {
                 throw ValidationException::withMessages([
-                    'admin_authorization_code' => 'Public registration is disabled. Additional Administrator accounts must be created by an authenticated Admin in User Account Management.',
+                    'admin_authorization_code' => 'An Admin Registration Authorization Code is required to register an Administrator account.',
                 ]);
             }
 

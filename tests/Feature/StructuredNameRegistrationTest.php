@@ -11,7 +11,7 @@ class StructuredNameRegistrationTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_public_staff_and_procurement_self_registration_is_blocked(): void
+    public function test_public_staff_and_procurement_self_registration_creates_inactive_accounts_with_structured_names(): void
     {
         $staffResponse = $this->post('/register', [
             'account_type'          => 'staff',
@@ -20,27 +20,45 @@ class StructuredNameRegistrationTest extends TestCase
             'last_name'             => 'Dela Cruz',
             'name_suffix'           => 'Jr.',
             'email'                 => 'juan.staff@example.com',
+            'role'                  => 'admin', // Tampered role must be ignored server-side
             'password'              => 'password123',
             'password_confirmation' => 'password123',
         ]);
 
-        $staffResponse->assertSessionHasErrors('account_type');
-        $this->assertDatabaseMissing('users', ['email' => 'juan.staff@example.com']);
+        $staffResponse->assertRedirect(route('login'));
+        $this->assertDatabaseHas('users', [
+            'email'       => 'juan.staff@example.com',
+            'name'        => 'Juan Santos Dela Cruz Jr.',
+            'first_name'  => 'Juan',
+            'middle_name' => 'Santos',
+            'last_name'   => 'Dela Cruz',
+            'name_suffix' => 'Jr.',
+            'role'        => 'staff',
+            'status'      => 'inactive',
+        ]);
 
         $procurementResponse = $this->post('/register', [
             'account_type'          => 'procurement',
             'first_name'            => 'Pedro',
             'last_name'             => 'Santos',
             'email'                 => 'pedro.proc@example.com',
+            'role'                  => 'admin', // Tampered role must be ignored server-side
             'password'              => 'password123',
             'password_confirmation' => 'password123',
         ]);
 
-        $procurementResponse->assertSessionHasErrors('account_type');
-        $this->assertDatabaseMissing('users', ['email' => 'pedro.proc@example.com']);
+        $procurementResponse->assertRedirect(route('login'));
+        $this->assertDatabaseHas('users', [
+            'email'       => 'pedro.proc@example.com',
+            'name'        => 'Pedro Santos',
+            'first_name'  => 'Pedro',
+            'last_name'   => 'Santos',
+            'role'        => 'procurement',
+            'status'      => 'inactive',
+        ]);
     }
 
-    public function test_admin_can_create_staff_with_structured_name_fields(): void
+    public function test_admin_can_activate_publicly_registered_staff_with_structured_name_fields(): void
     {
         $admin = User::create([
             'name'     => 'System Admin',
@@ -50,28 +68,27 @@ class StructuredNameRegistrationTest extends TestCase
             'status'   => 'active',
         ]);
 
-        $response = $this->actingAs($admin)->post(route('admin.staff.store'), [
+        $this->post('/register', [
+            'account_type'          => 'staff',
             'first_name'            => 'Juan',
             'middle_name'           => 'Santos',
             'last_name'             => 'Dela Cruz',
             'name_suffix'           => 'Jr.',
-            'email'                 => 'juan.staff@example.com',
-            'role'                  => 'staff',
-            'status'                => 'active',
+            'email'                 => 'juan.activate@example.com',
             'password'              => 'password123',
             'password_confirmation' => 'password123',
-        ]);
+        ])->assertRedirect(route('login'));
 
-        $response->assertRedirect(route('admin.staff.index'));
+        $staff = User::where('email', 'juan.activate@example.com')->firstOrFail();
+        $this->assertSame('inactive', $staff->status);
+
+        $this->actingAs($admin)
+            ->patch(route('admin.staff.toggle-status', $staff))
+            ->assertRedirect(route('admin.staff.index'));
+
         $this->assertDatabaseHas('users', [
-            'email'       => 'juan.staff@example.com',
-            'name'        => 'Juan Santos Dela Cruz Jr.',
-            'first_name'  => 'Juan',
-            'middle_name' => 'Santos',
-            'last_name'   => 'Dela Cruz',
-            'name_suffix' => 'Jr.',
-            'role'        => 'staff',
-            'status'      => 'active',
+            'email'  => 'juan.activate@example.com',
+            'status' => 'active',
         ]);
     }
 

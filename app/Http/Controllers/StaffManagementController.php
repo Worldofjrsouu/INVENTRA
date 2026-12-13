@@ -64,63 +64,6 @@ class StaffManagementController extends Controller
     }
 
     /**
-     * Show the unified Create Account form for Admin, Inventory Staff, and Procurement Officer.
-     */
-    public function create()
-    {
-        return view('admin.staff.create');
-    }
-
-    /**
-     * Store a newly created user account (Admin, Inventory Staff, or Procurement Officer).
-     */
-    public function store(Request $request)
-    {
-        $validated = $request->validate([
-            'name'           => ['nullable', 'string', 'max:255'],
-            'first_name'     => ['required_without:name', 'nullable', 'string', 'max:100'],
-            'middle_name'    => ['nullable', 'string', 'max:100'],
-            'last_name'      => ['required_without:name', 'nullable', 'string', 'max:100'],
-            'name_suffix'    => ['nullable', 'string', 'in:Jr.,Sr.,II,III,IV'],
-            'email'          => ['required', 'string', 'email', 'max:255', 'unique:users,email'],
-            'role'           => ['nullable', Rule::in(self::MANAGED_ROLES)],
-            'password'       => ['required', 'confirmed', Password::min(8)],
-            'status'         => ['nullable', 'in:active,inactive'],
-            'admin_password' => ['nullable', 'string'],
-        ]);
-
-        $assignedRole = $validated['role'] ?? 'staff';
-
-        // Additional security verification when creating a privileged Admin account
-        if ($assignedRole === 'admin') {
-            $adminPassword = (string) ($validated['admin_password'] ?? '');
-            if ($adminPassword === '' || !Hash::check($adminPassword, Auth::user()->password)) {
-                throw ValidationException::withMessages([
-                    'admin_password' => 'Please enter your current Admin password to authorize creating an Administrator account.',
-                ]);
-            }
-        }
-
-        $nameParts = $this->resolveStructuredName($validated);
-
-        $created = User::create([
-            'name'        => $nameParts['name'],
-            'first_name'  => $nameParts['first_name'],
-            'middle_name' => $nameParts['middle_name'],
-            'last_name'   => $nameParts['last_name'],
-            'name_suffix' => $nameParts['name_suffix'],
-            'email'       => $validated['email'],
-            'password'    => Hash::make($validated['password']),
-            'role'        => $assignedRole,
-            'status'      => $validated['status'] ?? 'active',
-        ]);
-
-        return redirect()
-            ->route('admin.staff.index')
-            ->with('success', "{$created->roleLabel()} account for {$created->name} created successfully.");
-    }
-
-    /**
      * Show the unified Edit Account form.
      */
     public function edit(User $staff)

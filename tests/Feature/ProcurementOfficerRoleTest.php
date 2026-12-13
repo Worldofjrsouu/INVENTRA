@@ -318,7 +318,7 @@ class ProcurementOfficerRoleTest extends TestCase
         $this->actingAs($this->procurement)->get('/categories')->assertRedirect(route('procurement.dashboard'));
         $this->actingAs($this->procurement)->post('/categories', ['name' => 'Blocked'])->assertRedirect(route('procurement.dashboard'));
         $this->actingAs($this->procurement)->get('/admin/staff')->assertRedirect(route('procurement.dashboard'));
-        $this->actingAs($this->procurement)->post('/admin/staff', ['name' => 'Blocked'])->assertRedirect(route('procurement.dashboard'));
+        $this->actingAs($this->procurement)->post('/admin/staff', ['name' => 'Blocked'])->assertStatus(405);
         $this->actingAs($this->procurement)->get('/settings')->assertRedirect(route('procurement.dashboard'));
         $this->actingAs($this->procurement)->put('/settings/gym', ['gym_name' => 'Hacked'])->assertRedirect(route('procurement.dashboard'));
         $this->actingAs($this->procurement)->post('/admin/authorization-codes')->assertRedirect(route('procurement.dashboard'));
@@ -359,33 +359,24 @@ class ProcurementOfficerRoleTest extends TestCase
             'email'                 => 'public_proc@example.com',
             'password'              => 'password123',
             'password_confirmation' => 'password123',
-        ])->assertSessionHasErrors('account_type');
+        ])->assertRedirect('/login');
 
-        $this->assertDatabaseMissing('users', ['email' => 'public_proc@example.com']);
-
-        // Admin create & edit views omit Job Position / Title input
-        $this->actingAs($this->admin)
-            ->get(route('admin.staff.create'))
-            ->assertOk()
-            ->assertDontSee('name="position"', false);
-
-        // Admin creates a Procurement Officer account
-        $this->actingAs($this->admin)
-            ->post(route('admin.staff.store'), [
-                'name'                  => 'Marco Buyer',
-                'email'                 => 'marco.proc@example.com',
-                'role'                  => 'procurement',
-                'status'                => 'active',
-                'password'              => 'password123',
-                'password_confirmation' => 'password123',
-            ])
-            ->assertRedirect(route('admin.staff.index'));
-
-        $created = User::where('email', 'marco.proc@example.com')->firstOrFail();
+        $created = User::where('email', 'public_proc@example.com')->firstOrFail();
         $this->assertEquals('procurement', $created->role);
-        $this->assertEquals('active', $created->status);
+        $this->assertEquals('inactive', $created->status);
 
-        // Admin edits the Procurement Officer account
+        // Inactive Procurement account cannot access protected pages
+        $this->actingAs($created)
+            ->get(route('procurement.dashboard'))
+            ->assertRedirect('/login');
+
+        // Admin activates the Procurement Officer account
+        $this->actingAs($this->admin)
+            ->patch(route('admin.staff.toggle-status', $created))
+            ->assertRedirect(route('admin.staff.index'));
+        $this->assertEquals('active', $created->fresh()->status);
+
+        // Admin edit view omits Job Position / Title input
         $this->actingAs($this->admin)
             ->get(route('admin.staff.edit', $created))
             ->assertOk()

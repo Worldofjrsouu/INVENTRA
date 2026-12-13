@@ -443,10 +443,16 @@
             @if(!($hasAdmin ?? true))
                 <a href="{{ route('register') }}" id="register-link" class="setup-link">
                     <i data-lucide="shield-check" style="width: 15px; height: 15px;"></i>
-                    <span>First Admin Setup</span>
+                    <span>First Admin Setup (Sign Up)</span>
                 </a>
             @else
-                <div style="margin-top: 8px;">Need an account? Contact your system Administrator.</div>
+                <div style="margin-top: 12px; display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;">
+                    <span>Don't have an account?</span>
+                    <a href="{{ route('register') }}" id="register-link" class="setup-link" style="margin-top: 0;">
+                        <i data-lucide="user-plus" style="width: 15px; height: 15px;"></i>
+                        <span>Sign Up</span>
+                    </a>
+                </div>
             @endif
         </div>
 

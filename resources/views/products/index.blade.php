@@ -614,7 +614,7 @@
         input, select { font-size: 15px; }
         button, .btn { font-size: 14px; font-weight: 600; }
     </style>
-    <link rel="stylesheet" href="{{ asset('css/inventra-theme.css') }}?v=20261213-9">
+    <link rel="stylesheet" href="{{ asset('css/inventra-theme.css') }}?v=20261213-10">
 </head>
 
 <body>
@@ -669,11 +669,24 @@
 
             <div class="table-header">
                 <div>
-                    <h2>All Products</h2>
-                    <p>Product inventory records</p>
+                    <h2>{{ ($tab ?? 'active') === 'archived' ? 'Archived Products' : 'All Products' }}</h2>
+                    <p>{{ ($tab ?? 'active') === 'archived' ? 'Archived products preserved for historical inventory records' : 'Product inventory records' }}</p>
+                    <div style="display:flex; gap:8px; margin-top:10px; flex-wrap:wrap;">
+                        <a href="{{ route('products.index') }}"
+                           style="padding:6px 12px; border-radius:6px; font-size:13px; font-weight:700; text-decoration:none; border:1px solid var(--border, #cbd5e1); {{ ($tab ?? 'active') === 'active' ? 'background:#0f172a; color:#fff;' : 'color:inherit;' }}">
+                            Active Products
+                        </a>
+                        <a href="{{ route('products.index', ['tab' => 'archived']) }}"
+                           style="padding:6px 12px; border-radius:6px; font-size:13px; font-weight:700; text-decoration:none; border:1px solid var(--border, #cbd5e1); {{ ($tab ?? 'active') === 'archived' ? 'background:#0f172a; color:#fff;' : 'color:inherit;' }}">
+                            Archived Products ({{ $archivedCount ?? 0 }})
+                        </a>
+                    </div>
                 </div>
 
                 <form action="{{ route('products.index') }}" method="GET" class="search-box">
+                    @if(($tab ?? 'active') === 'archived')
+                        <input type="hidden" name="tab" value="archived">
+                    @endif
                     <span>⌕</span>
                     <input
                         type="text"
@@ -683,7 +696,7 @@
                         placeholder="Search products..."
                     >
                     @if(request('search'))
-                        <a href="{{ route('products.index') }}" style="position: absolute; right: 12px; top: 50%; transform: translateY(-50%); color: #94a3b8; text-decoration: none; font-size: 16px; font-weight: bold;" title="Clear search">✕</a>
+                        <a href="{{ route('products.index', ($tab ?? 'active') === 'archived' ? ['tab' => 'archived'] : []) }}" style="position: absolute; right: 12px; top: 50%; transform: translateY(-50%); color: #94a3b8; text-decoration: none; font-size: 16px; font-weight: bold;" title="Clear search">✕</a>
                     @endif
                 </form>
             </div>
@@ -722,7 +735,11 @@
                                 </td>
 
                                 <td>
-                                    {{ $product->supplier->supplier_name ?? 'N/A' }}
+                                    @if($product->supplier)
+                                        {{ $product->supplier->supplier_name }}@if($product->supplier->trashed()) <span style="font-size:11px; color:#94a3b8;">(Archived)</span>@endif
+                                    @else
+                                        N/A
+                                    @endif
                                 </td>
 
                                 <td class="price">
@@ -743,26 +760,45 @@
                                 </td>
 
                                 <td>
-                                    <a href="{{ route('products.edit', $product->id) }}" class="edit">
-                                        Edit
-                                    </a>
-
-                                    <form
-                                        action="{{ route('products.destroy', $product->id) }}"
-                                        method="POST"
-                                        style="display:inline"
-                                    >
-                                        @csrf
-                                        @method('DELETE')
-
-                                        <button
-                                            type="submit"
-                                            class="delete"
-                                            onclick="return confirm('Are you sure you want to delete this product?')"
+                                    @if(($tab ?? 'active') === 'archived')
+                                        <form
+                                            action="{{ route('products.restore', $product->id) }}"
+                                            method="POST"
+                                            style="display:inline"
                                         >
-                                            Delete
-                                        </button>
-                                    </form>
+                                            @csrf
+                                            @method('PATCH')
+
+                                            <button
+                                                type="submit"
+                                                class="edit"
+                                                onclick="return confirm('Restore this product to the active catalog?')"
+                                            >
+                                                Restore
+                                            </button>
+                                        </form>
+                                    @else
+                                        <a href="{{ route('products.edit', $product->id) }}" class="edit">
+                                            Edit
+                                        </a>
+
+                                        <form
+                                            action="{{ route('products.destroy', $product->id) }}"
+                                            method="POST"
+                                            style="display:inline"
+                                        >
+                                            @csrf
+                                            @method('DELETE')
+
+                                            <button
+                                                type="submit"
+                                                class="delete"
+                                                onclick="return confirm('Are you sure you want to delete this product?')"
+                                            >
+                                                Delete
+                                            </button>
+                                        </form>
+                                    @endif
                                 </td>
                             </tr>
                         @empty

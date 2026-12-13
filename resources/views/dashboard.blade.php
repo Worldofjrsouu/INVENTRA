@@ -1069,7 +1069,7 @@
         input, select { font-size: 15px; }
         button, .btn { font-size: 14px; font-weight: 600; }
     </style>
-    <link rel="stylesheet" href="{{ asset('css/inventra-theme.css') }}?v=20261213-9">
+    <link rel="stylesheet" href="{{ asset('css/inventra-theme.css') }}?v=20261213-10">
 </head>
 
 <body>
@@ -1213,13 +1213,13 @@
                         <div class="card-footer">Total purchase cost of on-hand stock</div>
                     </div>
 
-                    <div class="card" style="border-left: 4px solid #16a34a;">
+                    <div class="card" style="border-left: 4px solid {{ ($expiringSoonCount ?? 0) > 0 ? '#d97706' : '#16a34a' }};">
                         <div class="card-top">
-                            <h3>Retail Value (On-Hand)</h3>
-                            <div class="card-icon"><i data-lucide="trending-up" style="width: 20px; height: 20px;"></i></div>
+                            <h3>Expiring Soon (60 Days)</h3>
+                            <div class="card-icon" style="color: {{ ($expiringSoonCount ?? 0) > 0 ? '#d97706' : '#16a34a' }};"><i data-lucide="calendar-clock" style="width: 20px; height: 20px;"></i></div>
                         </div>
-                        <h2 style="font-size: 26px; overflow-wrap: anywhere;">₱{{ number_format($retailValue, 2) }}</h2>
-                        <div class="card-footer">Estimated retail value of current stock</div>
+                        <h2 style="font-size: 28px; color: {{ ($expiringSoonCount ?? 0) > 0 ? '#d97706' : '#16a34a' }}; overflow-wrap: anywhere;">{{ $expiringSoonCount ?? 0 }}</h2>
+                        <div class="card-footer">{{ ($expiringSoonCount ?? 0) > 0 ? 'Active supplements expiring within 60 days' : 'No supplements expiring within 60 days' }}</div>
                     </div>
 
                     <div class="card" style="border-left: 4px solid {{ $expiredCount > 0 ? '#dc2626' : '#16a34a' }};">
@@ -1383,7 +1383,7 @@
                                 </div>
                                 <div class="inv-recent-right">
                                     <span class="inv-recent-metric">{{ $product->stock_quantity }} units</span>
-                                    <span class="inv-recent-sub">₱{{ number_format($product->purchase_price ?? 0, 2) }}</span>
+                                    <span class="inv-recent-sub">Unit Cost: ₱{{ number_format($product->purchase_price ?? 0, 2) }}</span>
                                 </div>
                             </div>
                         @empty

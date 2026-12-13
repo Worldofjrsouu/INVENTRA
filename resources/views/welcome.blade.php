@@ -102,6 +102,56 @@
             border-color: #60A5FA;
         }
 
+        .nf-signup-btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            padding: 8px 18px;
+            border-radius: 4px;
+            border: 1px solid rgba(255, 255, 255, 0.35);
+            background: rgba(15, 23, 42, 0.55);
+            color: #FFFFFF;
+            font-size: 14.5px;
+            font-weight: 700;
+            text-decoration: none;
+            transition: background 0.16s ease, border-color 0.16s ease;
+        }
+
+        .nf-signup-btn:hover {
+            background: rgba(37, 99, 235, 0.28);
+            border-color: #60A5FA;
+        }
+
+        .nf-hero-cta-row {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 14px;
+            flex-wrap: wrap;
+        }
+
+        .nf-hero-cta-secondary {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            padding: 15px 28px;
+            border-radius: 4px;
+            border: 1px solid rgba(255, 255, 255, 0.35);
+            background: rgba(15, 23, 42, 0.6);
+            color: #FFFFFF;
+            font-size: 18px;
+            font-weight: 700;
+            text-decoration: none;
+            transition: background 0.16s ease, border-color 0.16s ease;
+        }
+
+        .nf-hero-cta-secondary:hover {
+            background: rgba(37, 99, 235, 0.25);
+            border-color: #60A5FA;
+        }
+
         .nf-signin-btn {
             display: inline-flex;
             align-items: center;
@@ -406,6 +456,9 @@
                 <a href="{{ route('login') }}" id="topNavLoginBtn" class="nf-signin-btn">
                     Sign In
                 </a>
+                <a href="{{ route('register') }}" id="topNavSignUpBtn" class="nf-signup-btn">
+                    Sign Up
+                </a>
             @endif
         </div>
     </header>
@@ -424,10 +477,15 @@
                 <i data-lucide="chevron-right" style="width: 22px; height: 22px;"></i>
             </a>
         @else
-            <a href="{{ route('login') }}" class="nf-hero-cta">
-                <span>Get Started</span>
-                <i data-lucide="chevron-right" style="width: 22px; height: 22px;"></i>
-            </a>
+            <div class="nf-hero-cta-row">
+                <a href="{{ route('login') }}" class="nf-hero-cta">
+                    <span>Sign In</span>
+                    <i data-lucide="chevron-right" style="width: 22px; height: 22px;"></i>
+                </a>
+                <a href="{{ route('register') }}" class="nf-hero-cta-secondary">
+                    <span>Sign Up</span>
+                </a>
+            </div>
         @endif
 
         <div class="nf-hero-stats">

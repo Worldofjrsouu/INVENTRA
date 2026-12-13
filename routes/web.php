@@ -52,6 +52,9 @@ Route::post('/register', [AuthController::class, 'register'])
     ->middleware('throttle:10,1')
     ->name('register.store');
 
+Route::get('/register/preview-first-admin', [AuthController::class, 'previewFirstAdmin'])
+    ->name('register.preview-first-admin');
+
 // ==============================
 // LOGOUT
 // ==============================
@@ -99,6 +102,8 @@ Route::middleware(['auth', 'admin'])->group(function () {
 
     // PRODUCTS CRUD
     Route::resource('products', ProductController::class);
+    Route::patch('/products/{id}/restore', [ProductController::class, 'restore'])
+        ->name('products.restore');
 
     // CATEGORIES CRUD
     Route::resource('categories', CategoryController::class)->except(['show', 'create', 'edit']);
@@ -152,15 +157,9 @@ Route::middleware(['auth', 'admin'])->group(function () {
     Route::get('/reports/export', [ReportController::class, 'export'])
         ->name('reports.export');
 
-    // STAFF MANAGEMENT (Admin only)
+    // USER ACCOUNT MANAGEMENT (Admin only — viewing, editing, activation, password reset)
     Route::get('/admin/staff', [StaffManagementController::class, 'index'])
         ->name('admin.staff.index');
-
-    Route::get('/admin/staff/create', [StaffManagementController::class, 'create'])
-        ->name('admin.staff.create');
-
-    Route::post('/admin/staff', [StaffManagementController::class, 'store'])
-        ->name('admin.staff.store');
 
     Route::get('/admin/staff/{staff}/edit', [StaffManagementController::class, 'edit'])
         ->name('admin.staff.edit');
