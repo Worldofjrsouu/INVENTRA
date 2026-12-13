@@ -7,12 +7,12 @@
 
     <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 14px; margin-bottom: 22px;">
         <div>
-            <h1 style="margin: 0 0 4px; color: var(--text-dark);">Supplier Management</h1>
-            <p style="margin: 0; font-size: 14px; color: var(--text-muted);">Maintain supplier contact details and coordinate supplement deliveries.</p>
+            <h1 style="margin: 0 0 4px; color: var(--text-dark);">Registered Suppliers</h1>
+            <p style="margin: 0; font-size: 14px; color: var(--text-muted);">View registered supplier contact details and coordinate supplement deliveries (master records are Admin-managed).</p>
         </div>
         <div style="display: flex; gap: 10px; flex-wrap: wrap;">
-            <a href="{{ route('procurement.suppliers.create') }}" style="display: inline-flex; align-items: center; gap: 7px; background: #2563eb; color: #ffffff; padding: 10px 18px; border-radius: 9px; text-decoration: none; font-weight: 700; font-size: 13.5px;">
-                <i data-lucide="plus" style="width: 16px; height: 16px;"></i> Add Supplier
+            <a href="{{ route('procurement.deliveries.create') }}" style="display: inline-flex; align-items: center; gap: 7px; background: #2563eb; color: #ffffff; padding: 10px 18px; border-radius: 9px; text-decoration: none; font-weight: 700; font-size: 13.5px;">
+                <i data-lucide="truck" style="width: 16px; height: 16px;"></i> Schedule Delivery
             </a>
             <a href="{{ route('procurement.dashboard') }}" style="display: inline-flex; align-items: center; gap: 7px; background: var(--card-bg); color: var(--text-dark); border: 1px solid var(--border); padding: 10px 16px; border-radius: 9px; text-decoration: none; font-weight: 600; font-size: 13.5px;">
                 <i data-lucide="arrow-left" style="width: 16px; height: 16px;"></i> Dashboard
@@ -74,8 +74,7 @@
                                 @endif
                             </td>
                             <td style="padding: 13px 14px; text-align: right; white-space: nowrap;">
-                                <a href="{{ route('procurement.suppliers.show', $supplier) }}" style="display: inline-flex; align-items: center; padding: 6px 12px; border-radius: 7px; border: 1px solid var(--border); color: var(--text-dark); text-decoration: none; font-size: 13px; font-weight: 600; margin-right: 6px;">View Profile</a>
-                                <a href="{{ route('procurement.suppliers.edit', $supplier) }}" style="display: inline-flex; align-items: center; padding: 6px 12px; border-radius: 7px; background: rgba(37,99,235,0.1); color: #2563eb; text-decoration: none; font-size: 13px; font-weight: 600;">Edit</a>
+                                <a href="{{ route('procurement.suppliers.show', $supplier) }}" style="display: inline-flex; align-items: center; padding: 6px 12px; border-radius: 7px; border: 1px solid var(--border); color: var(--text-dark); text-decoration: none; font-size: 13px; font-weight: 600;">View Profile</a>
                             </td>
                         </tr>
                     @empty

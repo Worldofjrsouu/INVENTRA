@@ -71,7 +71,7 @@ class DatabaseStatusAndArchiveIntegrityTest extends TestCase
             'category_id'         => $this->category->id,
             'supplier_id'         => $this->supplier->id,
             'purchase_price'      => 2100.00,
-            'stock_quantity'      => 18,
+            'stock_quantity'      => 0,
             'low_stock_threshold' => 5,
         ]);
 
@@ -130,7 +130,7 @@ class DatabaseStatusAndArchiveIntegrityTest extends TestCase
         $restored = Product::find($product->id);
         $this->assertNotNull($restored);
         $this->assertNull($restored->deleted_at);
-        $this->assertSame(18, $restored->stock_quantity);
+        $this->assertSame(0, $restored->stock_quantity);
         $this->assertDatabaseHas('inventory_transactions', ['id' => $tx->id, 'product_id' => $product->id]);
 
         $this->actingAs($this->admin)

@@ -10,7 +10,7 @@ use Illuminate\Http\Request;
 class SupplierController extends Controller
 {
     /**
-     * Display active suppliers for procurement coordination.
+     * Display active registered suppliers (read-only) for procurement coordination.
      */
     public function index(Request $request)
     {
@@ -40,68 +40,12 @@ class SupplierController extends Controller
     }
 
     /**
-     * Show the create supplier form.
-     */
-    public function create()
-    {
-        return view('procurement.suppliers.create');
-    }
-
-    /**
-     * Store a new supplier record.
-     */
-    public function store(Request $request)
-    {
-        $validated = $request->validate([
-            'supplier_name'  => 'required|string|max:255',
-            'contact_person' => 'nullable|string|max:255',
-            'phone_number'   => 'nullable|string|max:20',
-            'email'          => 'nullable|email|max:255',
-            'address'        => 'nullable|string|max:255',
-        ]);
-
-        Supplier::create($validated);
-
-        return redirect()
-            ->route('procurement.suppliers.index')
-            ->with('success', 'Supplier added successfully!');
-    }
-
-    /**
-     * Display supplier profile along with linked products, deliveries, replenishment, and activity history.
+     * Display read-only supplier profile along with linked products, deliveries, replenishment, and activity history.
      */
     public function show(Request $request, Supplier $supplier, SupplierProfileService $profileService)
     {
         $profile = $profileService->build($supplier, $request, 'procurement');
 
         return view('procurement.suppliers.show', array_merge(['supplier' => $supplier], $profile));
-    }
-
-    /**
-     * Show the edit supplier form.
-     */
-    public function edit(Supplier $supplier)
-    {
-        return view('procurement.suppliers.edit', compact('supplier'));
-    }
-
-    /**
-     * Update an existing supplier record.
-     */
-    public function update(Request $request, Supplier $supplier)
-    {
-        $validated = $request->validate([
-            'supplier_name'  => 'required|string|max:255',
-            'contact_person' => 'nullable|string|max:255',
-            'phone_number'   => 'nullable|string|max:20',
-            'email'          => 'nullable|email|max:255',
-            'address'        => 'nullable|string|max:255',
-        ]);
-
-        $supplier->update($validated);
-
-        return redirect()
-            ->route('procurement.suppliers.index')
-            ->with('success', 'Supplier updated successfully!');
     }
 }

@@ -57,7 +57,7 @@
     };
 
     $today = \Illuminate\Support\Carbon::today();
-    $soonCutoff = $today->copy()->addDays(60);
+    $soonCutoff = $today->copy()->addDays(\App\Models\GymSetting::expirationAlertDays());
 @endphp
 
 <style>
@@ -416,11 +416,8 @@
                     </form>
                 @endif
             @elseif($role === 'procurement' && !$isArchived)
-                <a href="{{ route('procurement.deliveries.create') }}" class="sp-btn sp-btn-secondary">
+                <a href="{{ route('procurement.deliveries.create') }}" class="sp-btn sp-btn-primary">
                     <i data-lucide="truck" style="width: 15px; height: 15px;"></i> Schedule Delivery
-                </a>
-                <a href="{{ route('procurement.suppliers.edit', $supplier) }}" class="sp-btn sp-btn-primary">
-                    <i data-lucide="edit-3" style="width: 15px; height: 15px;"></i> Edit Supplier
                 </a>
             @endif
         </div>

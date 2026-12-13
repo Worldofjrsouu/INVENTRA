@@ -86,8 +86,10 @@ class ReportsModuleTest extends TestCase
                 $table->foreignId('product_id')->constrained('products')->restrictOnDelete();
                 $table->foreignId('user_id')->nullable()->constrained('users')->nullOnDelete();
                 $table->foreignId('supplier_id')->nullable()->constrained('suppliers')->nullOnDelete();
-                $table->enum('transaction_type', ['stock_in', 'stock_out']);
+                $table->string('transaction_type', 20);
                 $table->integer('quantity');
+                $table->unsignedInteger('quantity_before')->nullable();
+                $table->unsignedInteger('quantity_after')->nullable();
                 $table->string('remarks')->nullable();
                 $table->timestamps();
             });
@@ -429,7 +431,8 @@ class ReportsModuleTest extends TestCase
             ->assertViewHas('totalProducts', 3)
             ->assertViewHas('totalStockUnits', 24)
             ->assertViewHas('totalInventoryCost', 2200.0)
-            ->assertViewHas('totalRetailValue', 2200.0)
+            ->assertViewMissing('totalRetailValue')
+            ->assertDontSee('Retail Value (On-Hand)')
             ->assertViewHas('inStockCount', 1)
             ->assertViewHas('lowStockCount', 1)
             ->assertViewHas('outOfStockCount', 1)
@@ -454,7 +457,8 @@ class ReportsModuleTest extends TestCase
             ->assertViewHas('totalProducts', 4)
             ->assertViewHas('totalStockUnits', 34)
             ->assertViewHas('totalInventoryCost', 4200.0)
-            ->assertViewHas('totalRetailValue', 4200.0)
+            ->assertViewMissing('totalRetailValue')
+            ->assertDontSee('Retail Value (On-Hand)')
             ->assertViewHas('inStockCount', 2)
             ->assertViewHas('lowStockCount', 1)
             ->assertViewHas('outOfStockCount', 1)

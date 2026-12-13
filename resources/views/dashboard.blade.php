@@ -1215,11 +1215,11 @@
 
                     <div class="card" style="border-left: 4px solid {{ ($expiringSoonCount ?? 0) > 0 ? '#d97706' : '#16a34a' }};">
                         <div class="card-top">
-                            <h3>Expiring Soon (60 Days)</h3>
+                            <h3>Expiring Soon ({{ $expirationAlertDays ?? 60 }} Days)</h3>
                             <div class="card-icon" style="color: {{ ($expiringSoonCount ?? 0) > 0 ? '#d97706' : '#16a34a' }};"><i data-lucide="calendar-clock" style="width: 20px; height: 20px;"></i></div>
                         </div>
                         <h2 style="font-size: 28px; color: {{ ($expiringSoonCount ?? 0) > 0 ? '#d97706' : '#16a34a' }}; overflow-wrap: anywhere;">{{ $expiringSoonCount ?? 0 }}</h2>
-                        <div class="card-footer">{{ ($expiringSoonCount ?? 0) > 0 ? 'Active supplements expiring within 60 days' : 'No supplements expiring within 60 days' }}</div>
+                        <div class="card-footer">{{ ($expiringSoonCount ?? 0) > 0 ? 'In-stock supplements expiring within ' . ($expirationAlertDays ?? 60) . ' days' : 'No in-stock supplements expiring within ' . ($expirationAlertDays ?? 60) . ' days' }}</div>
                     </div>
 
                     <div class="card" style="border-left: 4px solid {{ $expiredCount > 0 ? '#dc2626' : '#16a34a' }};">

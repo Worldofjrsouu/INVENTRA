@@ -35,14 +35,16 @@ class ReportController extends Controller
 
         $metrics = $inventoryService->getMetrics($hasCategoryFilter ? $selectedCategory : null);
 
-        $totalProducts      = $metrics['totalProducts'];
-        $totalStockUnits    = $metrics['totalStockUnits'];
-        $totalSuppliers     = $metrics['totalSuppliers'];
-        $totalInventoryCost = $metrics['totalCostValue'];
-        $inStockCount       = $metrics['inStockCount'];
-        $lowStockCount      = $metrics['lowStockCount'];
-        $outOfStockCount    = $metrics['outOfStockCount'];
-        $expiredCount       = $metrics['expiredCount'];
+        $totalProducts       = $metrics['totalProducts'];
+        $totalStockUnits     = $metrics['totalStockUnits'];
+        $totalSuppliers      = $metrics['totalSuppliers'];
+        $totalInventoryCost  = $metrics['totalCostValue'];
+        $inStockCount        = $metrics['inStockCount'];
+        $lowStockCount       = $metrics['lowStockCount'];
+        $outOfStockCount     = $metrics['outOfStockCount'];
+        $expiredCount        = $metrics['expiredCount'];
+        $expiringSoonCount   = $metrics['expiringSoonCount'];
+        $expirationAlertDays = $metrics['expirationAlertDays'];
 
         $categoryBreakdown = Product::leftJoin('categories', 'products.category_id', '=', 'categories.id')
             ->when($hasCategoryFilter, fn (Builder $q) => $q->where('categories.name', $selectedCategory))
@@ -67,11 +69,28 @@ class ReportController extends Controller
             ->orderBy('stock_quantity', 'asc')
             ->get();
 
+        $alertCutoff = Carbon::today()->addDays($expirationAlertDays)->toDateString();
+        $hasBatches = \Illuminate\Support\Facades\Schema::hasTable('product_batches');
+
         $shelfLifeAlerts = Product::with(['supplier', 'category'])
             ->when($hasCategoryFilter, fn (Builder $q) => $q->whereHas('category', fn (Builder $catQ) => $catQ->where('name', $selectedCategory)))
             ->where('stock_quantity', '>', 0)
-            ->whereNotNull('expiration_date')
-            ->where('expiration_date', '<=', Carbon::today()->addDays(60)->toDateString())
+            ->when($hasBatches, function ($q) use ($alertCutoff) {
+                $q->where(function ($sub) use ($alertCutoff) {
+                    $sub->whereHas('batches', function ($b) use ($alertCutoff) {
+                        $b->where('quantity_remaining', '>', 0)
+                          ->whereNotNull('expiration_date')
+                          ->whereDate('expiration_date', '<=', $alertCutoff);
+                    })->orWhere(function ($legacy) use ($alertCutoff) {
+                        $legacy->whereDoesntHave('batches')
+                            ->whereNotNull('expiration_date')
+                            ->whereDate('expiration_date', '<=', $alertCutoff);
+                    });
+                });
+            }, function ($q) use ($alertCutoff) {
+                $q->whereNotNull('expiration_date')
+                  ->whereDate('expiration_date', '<=', $alertCutoff);
+            })
             ->orderBy('expiration_date', 'asc')
             ->get();
 
@@ -90,6 +109,8 @@ class ReportController extends Controller
             'lowStockCount',
             'outOfStockCount',
             'expiredCount',
+            'expiringSoonCount',
+            'expirationAlertDays',
             'categoryBreakdown',
             'supplierBreakdown',
             'replenishmentList',

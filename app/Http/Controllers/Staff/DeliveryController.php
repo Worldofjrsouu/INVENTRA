@@ -65,12 +65,12 @@ class DeliveryController extends Controller
     public function confirm(Request $request, SupplierDelivery $delivery, InventoryService $inventoryService)
     {
         $validated = $request->validate([
-            'actual_received_quantity' => ['required', 'integer', 'min:1'],
+            'actual_received_quantity' => ['required', 'integer', 'min:0'],
             'expiration_date'          => ['nullable', 'date'],
             'discrepancy_notes'        => ['nullable', 'string', 'max:1000'],
             'remarks'                  => ['nullable', 'string', 'max:255'],
         ], [
-            'actual_received_quantity.min' => 'Verified received quantity must be at least 1 unit. Zero-unit and negative receipts are not permitted.',
+            'actual_received_quantity.min' => 'Verified received quantity cannot be negative. Enter 0 with discrepancy notes if no usable units were received.',
         ]);
 
         $confirmed = $inventoryService->confirmSupplierDeliveryReceipt(
@@ -82,9 +82,13 @@ class DeliveryController extends Controller
             remarks: $validated['remarks'] ?? null
         );
 
-        $message = $confirmed->isPartiallyReceived()
-            ? "Delivery #{$confirmed->id} partially received ({$confirmed->actual_received_quantity} of {$confirmed->expected_quantity} units stocked in, Transaction #{$confirmed->inventory_transaction_id}). Discrepancy escalated for Admin review."
-            : "Delivery #{$confirmed->id} verified and received ({$confirmed->actual_received_quantity} units stocked in, Transaction #{$confirmed->inventory_transaction_id}).";
+        if ((int) $confirmed->actual_received_quantity === 0) {
+            $message = "Delivery #{$confirmed->id} confirmed with 0 of {$confirmed->expected_quantity} units received (no stock added). Discrepancy escalated for Admin review.";
+        } elseif ($confirmed->isPartiallyReceived()) {
+            $message = "Delivery #{$confirmed->id} partially received ({$confirmed->actual_received_quantity} of {$confirmed->expected_quantity} units stocked in, Transaction #{$confirmed->inventory_transaction_id}). Discrepancy escalated for Admin review.";
+        } else {
+            $message = "Delivery #{$confirmed->id} verified and received ({$confirmed->actual_received_quantity} units stocked in, Transaction #{$confirmed->inventory_transaction_id}).";
+        }
 
         return redirect()
             ->route('staff.deliveries.index')

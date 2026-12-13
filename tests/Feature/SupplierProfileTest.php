@@ -53,13 +53,13 @@ class SupplierProfileTest extends TestCase
             ->assertSee('Edit Supplier')
             ->assertSee('Archive / Delete');
 
-        // Procurement sees profile + Edit + Schedule Delivery, but NO Archive/Delete or Restore
+        // Procurement sees read-only profile + Schedule Delivery, but NO Edit, Archive/Delete, or Restore
         $this->actingAs($procurement)
             ->get(route('procurement.suppliers.show', $supplier))
             ->assertOk()
             ->assertSee('FitSupplements PH')
-            ->assertSee('Edit Supplier')
             ->assertSee('Schedule Delivery')
+            ->assertDontSee('Edit Supplier')
             ->assertDontSee('Archive / Delete')
             ->assertDontSee('Restore Supplier');
 

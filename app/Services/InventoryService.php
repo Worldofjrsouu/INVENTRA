@@ -2,7 +2,10 @@
 
 namespace App\Services;
 
+use App\Models\GymSetting;
+use App\Models\InventoryReview;
 use App\Models\Product;
+use App\Models\ProductBatch;
 use App\Models\ReplenishmentRequest;
 use App\Models\Supplier;
 use App\Models\SupplierDelivery;
@@ -10,10 +13,19 @@ use App\Models\InventoryTransaction;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 class InventoryService
 {
+    /**
+     * Centralized expiration alert window in days (Admin-configurable, defaults to 60).
+     */
+    public function getExpirationAlertDays(): int
+    {
+        return GymSetting::expirationAlertDays();
+    }
+
     /**
      * Get centralized, consistent inventory metrics across the application.
      * When $categoryName is provided (and not 'all'), metrics are scoped to that category.
@@ -21,7 +33,8 @@ class InventoryService
     public function getMetrics(?string $categoryName = null): array
     {
         $today = Carbon::today()->toDateString();
-        $sixtyDaysOut = Carbon::today()->addDays(60)->toDateString();
+        $alertDays = $this->getExpirationAlertDays();
+        $alertCutoff = Carbon::today()->addDays($alertDays)->toDateString();
         $filterCategory = ($categoryName !== null && $categoryName !== '' && $categoryName !== 'all')
             ? $categoryName
             : null;
@@ -38,7 +51,6 @@ class InventoryService
             : Supplier::count();
 
         $totalCostValue = (float) ($productQuery()->selectRaw('SUM(stock_quantity * purchase_price) as total')->value('total') ?? 0);
-        $totalRetailValue = $totalCostValue;
 
         // In Stock: quantity strictly above the low stock threshold
         $inStockCount = $productQuery()->whereColumn('stock_quantity', '>', 'low_stock_threshold')->count();
@@ -51,30 +63,106 @@ class InventoryService
         // Out of Stock: quantity <= 0
         $outOfStockCount = $productQuery()->where('stock_quantity', '<=', 0)->count();
 
-        // Expired: ONLY count supplements that currently have physical stock on hand (> 0)
-        $expiredCount = $productQuery()->where('stock_quantity', '>', 0)
-            ->whereNotNull('expiration_date')
-            ->where('expiration_date', '<', $today)
-            ->count();
+        // Batch-aware expiration metrics (falls back cleanly to product-level when product_batches table is absent)
+        $hasBatchesTable = Schema::hasTable('product_batches');
 
-        // Expiring Soon (within 60 days, not yet expired, has stock)
-        $expiringSoonCount = $productQuery()->where('stock_quantity', '>', 0)
-            ->whereNotNull('expiration_date')
-            ->where('expiration_date', '>=', $today)
-            ->where('expiration_date', '<=', $sixtyDaysOut)
-            ->count();
+        if ($hasBatchesTable) {
+            $expiredCount = $productQuery()->where(function ($q) use ($today) {
+                $q->whereHas('batches', function ($b) use ($today) {
+                    $b->where('quantity_remaining', '>', 0)
+                      ->whereNotNull('expiration_date')
+                      ->whereDate('expiration_date', '<', $today);
+                })->orWhere(function ($legacy) use ($today) {
+                    $legacy->whereDoesntHave('batches')
+                        ->where('stock_quantity', '>', 0)
+                        ->whereNotNull('expiration_date')
+                        ->whereDate('expiration_date', '<', $today);
+                });
+            })->count();
+
+            $expiringSoonCount = $productQuery()->where(function ($q) use ($today, $alertCutoff) {
+                $q->whereHas('batches', function ($b) use ($today, $alertCutoff) {
+                    $b->where('quantity_remaining', '>', 0)
+                      ->whereNotNull('expiration_date')
+                      ->whereDate('expiration_date', '>=', $today)
+                      ->whereDate('expiration_date', '<=', $alertCutoff);
+                })->orWhere(function ($legacy) use ($today, $alertCutoff) {
+                    $legacy->whereDoesntHave('batches')
+                        ->where('stock_quantity', '>', 0)
+                        ->whereNotNull('expiration_date')
+                        ->whereDate('expiration_date', '>=', $today)
+                        ->whereDate('expiration_date', '<=', $alertCutoff);
+                });
+            })->count();
+
+            $batchBaseQuery = fn () => ProductBatch::query()
+                ->where('quantity_remaining', '>', 0)
+                ->whereNotNull('expiration_date')
+                ->whereHas('product', function ($p) use ($filterCategory) {
+                    $p->whereNull('deleted_at')
+                      ->when($filterCategory, fn ($q) => $q->whereHas('category', fn ($catQ) => $catQ->where('name', $filterCategory)));
+                });
+
+            $expiredBatchUnits = (int) $batchBaseQuery()->whereDate('expiration_date', '<', $today)->sum('quantity_remaining');
+            $legacyExpiredUnits = (int) $productQuery()
+                ->whereDoesntHave('batches')
+                ->where('stock_quantity', '>', 0)
+                ->whereNotNull('expiration_date')
+                ->whereDate('expiration_date', '<', $today)
+                ->sum('stock_quantity');
+            $expiredUnits = $expiredBatchUnits + $legacyExpiredUnits;
+
+            $expiringBatchUnits = (int) $batchBaseQuery()
+                ->whereDate('expiration_date', '>=', $today)
+                ->whereDate('expiration_date', '<=', $alertCutoff)
+                ->sum('quantity_remaining');
+            $legacyExpiringUnits = (int) $productQuery()
+                ->whereDoesntHave('batches')
+                ->where('stock_quantity', '>', 0)
+                ->whereNotNull('expiration_date')
+                ->whereDate('expiration_date', '>=', $today)
+                ->whereDate('expiration_date', '<=', $alertCutoff)
+                ->sum('stock_quantity');
+            $expiringSoonUnits = $expiringBatchUnits + $legacyExpiringUnits;
+        } else {
+            // Expired: ONLY count supplements that currently have physical stock on hand (> 0)
+            $expiredCount = $productQuery()->where('stock_quantity', '>', 0)
+                ->whereNotNull('expiration_date')
+                ->whereDate('expiration_date', '<', $today)
+                ->count();
+
+            $expiredUnits = (int) $productQuery()->where('stock_quantity', '>', 0)
+                ->whereNotNull('expiration_date')
+                ->whereDate('expiration_date', '<', $today)
+                ->sum('stock_quantity');
+
+            // Expiring Soon: on-hand stock > 0, expiration_date between today and today + configured alert days (inclusive)
+            $expiringSoonCount = $productQuery()->where('stock_quantity', '>', 0)
+                ->whereNotNull('expiration_date')
+                ->whereDate('expiration_date', '>=', $today)
+                ->whereDate('expiration_date', '<=', $alertCutoff)
+                ->count();
+
+            $expiringSoonUnits = (int) $productQuery()->where('stock_quantity', '>', 0)
+                ->whereNotNull('expiration_date')
+                ->whereDate('expiration_date', '>=', $today)
+                ->whereDate('expiration_date', '<=', $alertCutoff)
+                ->sum('stock_quantity');
+        }
 
         return [
-            'totalProducts'     => $totalProducts,
-            'totalStockUnits'   => $totalStockUnits,
-            'totalSuppliers'    => $totalSuppliers,
-            'totalCostValue'    => $totalCostValue,
-            'totalRetailValue'  => $totalRetailValue,
-            'inStockCount'      => $inStockCount,
-            'lowStockCount'     => $lowStockCount,
-            'outOfStockCount'   => $outOfStockCount,
-            'expiredCount'      => $expiredCount,
-            'expiringSoonCount' => $expiringSoonCount,
+            'totalProducts'       => $totalProducts,
+            'totalStockUnits'     => $totalStockUnits,
+            'totalSuppliers'      => $totalSuppliers,
+            'totalCostValue'      => $totalCostValue,
+            'inStockCount'        => $inStockCount,
+            'lowStockCount'       => $lowStockCount,
+            'outOfStockCount'     => $outOfStockCount,
+            'expiredCount'        => $expiredCount,
+            'expiredUnits'        => $expiredUnits,
+            'expiringSoonCount'   => $expiringSoonCount,
+            'expiringSoonUnits'   => $expiringSoonUnits,
+            'expirationAlertDays' => $alertDays,
         ];
     }
 
@@ -131,7 +219,7 @@ class InventoryService
     /**
      * Atomically receive stock (Stock In) for a product with concurrency protection.
      */
-    public function recordStockIn(int $productId, int $quantity, ?int $userId, ?int $supplierId = null, ?string $remarks = null, ?string $expirationDate = null): InventoryTransaction
+    public function recordStockIn(int $productId, int $quantity, ?int $userId, ?int $supplierId = null, ?string $remarks = null, ?string $expirationDate = null, ?string $batchCode = null): InventoryTransaction
     {
         if ($quantity <= 0) {
             throw ValidationException::withMessages([
@@ -139,27 +227,60 @@ class InventoryService
             ]);
         }
 
-        return DB::transaction(function () use ($productId, $quantity, $userId, $supplierId, $remarks, $expirationDate) {
+        return DB::transaction(function () use ($productId, $quantity, $userId, $supplierId, $remarks, $expirationDate, $batchCode) {
             /** @var Product $product */
             $product = Product::where('id', $productId)->lockForUpdate()->firstOrFail();
+            $before = (int) $product->stock_quantity;
+            $hasBatches = Schema::hasTable('product_batches');
 
-            $product->stock_quantity += $quantity;
-            if ($expirationDate) {
-                $product->expiration_date = $expirationDate;
+            if ($hasBatches) {
+                $this->ensureOpeningBatchForLegacyStock($product);
             }
+
             if ($supplierId && !$product->supplier_id) {
                 $product->supplier_id = $supplierId;
             }
-            $product->save();
 
-            return InventoryTransaction::create([
+            $after = $before + $quantity;
+
+            $payload = [
                 'product_id'       => $product->id,
                 'user_id'          => $userId,
                 'supplier_id'      => $supplierId ?: $product->supplier_id,
-                'transaction_type' => 'stock_in',
+                'transaction_type' => InventoryTransaction::TYPE_STOCK_IN,
                 'quantity'         => $quantity,
                 'remarks'          => $remarks ?: 'Stock received into inventory',
-            ]);
+            ];
+
+            if (Schema::hasColumn('inventory_transactions', 'quantity_before')) {
+                $payload['quantity_before'] = $before;
+                $payload['quantity_after']  = $after;
+            }
+
+            $transaction = InventoryTransaction::create($payload);
+
+            if ($hasBatches) {
+                ProductBatch::create([
+                    'product_id'               => $product->id,
+                    'supplier_id'              => $supplierId ?: $product->supplier_id,
+                    'inventory_transaction_id' => $transaction->id,
+                    'batch_code'               => $batchCode,
+                    'quantity_received'        => $quantity,
+                    'quantity_remaining'       => $quantity,
+                    'expiration_date'          => $expirationDate ?: null,
+                    'received_at'              => now(),
+                ]);
+
+                $this->syncProductFromBatches($product);
+            } else {
+                $product->stock_quantity = $after;
+                if ($expirationDate) {
+                    $product->expiration_date = $expirationDate;
+                }
+                $product->save();
+            }
+
+            return $transaction;
         });
     }
 
@@ -177,31 +298,47 @@ class InventoryService
         return DB::transaction(function () use ($productId, $quantity, $userId, $remarks) {
             /** @var Product $product */
             $product = Product::where('id', $productId)->lockForUpdate()->firstOrFail();
+            $before = (int) $product->stock_quantity;
 
-            if ($product->stock_quantity < $quantity) {
+            if ($before < $quantity) {
                 throw ValidationException::withMessages([
-                    'quantity' => "Cannot dispatch {$quantity} units. Current available stock is {$product->stock_quantity} units.",
+                    'quantity' => "Cannot dispatch {$quantity} units. Current available stock is {$before} units.",
                 ]);
             }
 
-            $product->stock_quantity -= $quantity;
-            $product->save();
+            $hasBatches = Schema::hasTable('product_batches');
+            if ($hasBatches) {
+                $prioritizeExpired = str_contains(strtolower((string) $remarks), 'expired stock');
+                $this->consumeBatchesFefo($product, $quantity, $prioritizeExpired);
+                $this->syncProductFromBatches($product);
+            } else {
+                $product->stock_quantity -= $quantity;
+                $product->save();
+            }
 
-            return InventoryTransaction::create([
+            $payload = [
                 'product_id'       => $product->id,
                 'user_id'          => $userId,
                 'supplier_id'      => $product->supplier_id,
-                'transaction_type' => 'stock_out',
+                'transaction_type' => InventoryTransaction::TYPE_STOCK_OUT,
                 'quantity'         => $quantity,
                 'remarks'          => $remarks ?: 'Stock issued from inventory',
-            ]);
+            ];
+
+            if (Schema::hasColumn('inventory_transactions', 'quantity_before')) {
+                $payload['quantity_before'] = $before;
+                $payload['quantity_after']  = (int) $product->stock_quantity;
+            }
+
+            return InventoryTransaction::create($payload);
         });
     }
 
     /**
-     * Adjust stock quantity directly during product editing, logging the delta as an audit transaction.
+     * Atomically adjust stock quantity to a physical count, recording a distinct 'adjustment'
+     * transaction with authoritative locked before/after quantities and audit remarks.
      */
-    public function adjustStock(Product $product, int $newQuantity, ?int $userId, ?string $remarks = null): ?InventoryTransaction
+    public function adjustStock(Product $product, int $newQuantity, ?int $userId, ?string $remarks = null, ?string $reason = null, ?string $expirationDate = null): ?InventoryTransaction
     {
         if ($newQuantity < 0) {
             throw ValidationException::withMessages([
@@ -209,7 +346,7 @@ class InventoryService
             ]);
         }
 
-        return DB::transaction(function () use ($product, $newQuantity, $userId, $remarks) {
+        return DB::transaction(function () use ($product, $newQuantity, $userId, $remarks, $reason, $expirationDate) {
             /** @var Product $lockedProduct */
             $lockedProduct = Product::where('id', $product->id)->lockForUpdate()->firstOrFail();
             $oldQuantity = (int) $lockedProduct->stock_quantity;
@@ -219,20 +356,66 @@ class InventoryService
                 return null;
             }
 
-            $lockedProduct->stock_quantity = $newQuantity;
-            $lockedProduct->save();
-
-            $type = $diff > 0 ? 'stock_in' : 'stock_out';
             $absDiff = abs($diff);
+            $cleanReason  = trim((string) ($reason ?? ''));
+            $cleanRemarks = trim((string) ($remarks ?? ''));
 
-            return InventoryTransaction::create([
+            if ($cleanReason !== '') {
+                $auditRemarks = Str::limit(
+                    "[Adjustment: {$cleanReason}] {$cleanRemarks} (from {$oldQuantity} to {$newQuantity})",
+                    255,
+                    ''
+                );
+            } elseif ($cleanRemarks !== '') {
+                $auditRemarks = str_contains($cleanRemarks, "(from {$oldQuantity} to {$newQuantity})")
+                    ? Str::limit($cleanRemarks, 255, '')
+                    : Str::limit("{$cleanRemarks} (from {$oldQuantity} to {$newQuantity})", 255, '');
+            } else {
+                $auditRemarks = "Manual inventory reconciliation (adjusted from {$oldQuantity} to {$newQuantity})";
+            }
+
+            $payload = [
                 'product_id'       => $lockedProduct->id,
                 'user_id'          => $userId,
                 'supplier_id'      => $lockedProduct->supplier_id,
-                'transaction_type' => $type,
+                'transaction_type' => InventoryTransaction::TYPE_ADJUSTMENT,
                 'quantity'         => $absDiff,
-                'remarks'          => $remarks ?: "Manual inventory reconciliation (adjusted from {$oldQuantity} to {$newQuantity})",
-            ]);
+                'remarks'          => $auditRemarks,
+            ];
+
+            if (Schema::hasColumn('inventory_transactions', 'quantity_before')) {
+                $payload['quantity_before'] = $oldQuantity;
+                $payload['quantity_after']  = $newQuantity;
+            }
+
+            $transaction = InventoryTransaction::create($payload);
+
+            $hasBatches = Schema::hasTable('product_batches');
+            if ($hasBatches) {
+                if ($diff < 0) {
+                    $prioritizeExpired = str_contains(strtolower($cleanReason . ' ' . $cleanRemarks), 'expired');
+                    $this->consumeBatchesFefo($lockedProduct, $absDiff, $prioritizeExpired);
+                } else {
+                    $this->ensureOpeningBatchForLegacyStock($lockedProduct);
+                    ProductBatch::create([
+                        'product_id'               => $lockedProduct->id,
+                        'supplier_id'              => $lockedProduct->supplier_id,
+                        'inventory_transaction_id' => $transaction->id,
+                        'batch_code'               => ProductBatch::CODE_ADJUSTMENT,
+                        'quantity_received'        => $absDiff,
+                        'quantity_remaining'       => $absDiff,
+                        'expiration_date'          => $expirationDate ?: null,
+                        'received_at'              => now(),
+                    ]);
+                }
+
+                $this->syncProductFromBatches($lockedProduct);
+            } else {
+                $lockedProduct->stock_quantity = $newQuantity;
+                $lockedProduct->save();
+            }
+
+            return $transaction;
         });
     }
 
@@ -249,9 +432,9 @@ class InventoryService
         ?string $expirationDate = null,
         ?string $remarks = null
     ): SupplierDelivery {
-        if ($actualQuantity <= 0) {
+        if ($actualQuantity < 0) {
             throw ValidationException::withMessages([
-                'actual_received_quantity' => 'Verified received quantity must be at least 1 unit. Zero-unit and negative receipts are not permitted.',
+                'actual_received_quantity' => 'Verified received quantity cannot be negative.',
             ]);
         }
 
@@ -299,35 +482,78 @@ class InventoryService
             }
 
             /** @var Product $product */
-            $product = Product::where('id', $delivery->product_id)->lockForUpdate()->firstOrFail();
+            $product = Product::withTrashed()->where('id', $delivery->product_id)->lockForUpdate()->firstOrFail();
 
-            $product->stock_quantity += $actualQuantity;
-            if ($expirationDate) {
-                $product->expiration_date = $expirationDate;
-            }
-            if ($delivery->supplier_id && !$product->supplier_id) {
-                $product->supplier_id = $delivery->supplier_id;
-            }
-            $product->save();
-
-            $refPart = $delivery->supplier_reference ? " [Ref: {$delivery->supplier_reference}]" : '';
-            $txRemark = trim((string) ($remarks ?? ''));
-            if ($txRemark === '') {
-                $label = $isShortDelivery ? 'partially verified' : 'verified';
-                $txRemark = "Supplier delivery #{$delivery->id}{$refPart} {$label} (Planned: {$delivery->expected_quantity}, Received: {$actualQuantity})";
-            }
-            if ($cleanDiscrepancy !== '') {
-                $txRemark .= " | Discrepancy: {$cleanDiscrepancy}";
+            if ($product->trashed()) {
+                throw ValidationException::withMessages([
+                    'delivery' => "Cannot confirm delivery receipt because product \"{$product->product_name}\" is currently archived. Ask an Administrator to restore the product before receiving stock.",
+                ]);
             }
 
-            $transaction = InventoryTransaction::create([
-                'product_id'       => $product->id,
-                'user_id'          => $staffUserId,
-                'supplier_id'      => $delivery->supplier_id ?: $product->supplier_id,
-                'transaction_type' => 'stock_in',
-                'quantity'         => $actualQuantity,
-                'remarks'          => $txRemark,
-            ]);
+            $transaction = null;
+
+            if ($actualQuantity > 0) {
+                $before = (int) $product->stock_quantity;
+                $hasBatches = Schema::hasTable('product_batches');
+
+                if ($hasBatches) {
+                    $this->ensureOpeningBatchForLegacyStock($product);
+                }
+
+                if ($delivery->supplier_id && !$product->supplier_id) {
+                    $product->supplier_id = $delivery->supplier_id;
+                }
+
+                $after = $before + $actualQuantity;
+
+                $refPart = $delivery->supplier_reference ? " [Ref: {$delivery->supplier_reference}]" : '';
+                $txRemark = trim((string) ($remarks ?? ''));
+                if ($txRemark === '') {
+                    $label = $isShortDelivery ? 'partially verified' : 'verified';
+                    $txRemark = "Supplier delivery #{$delivery->id}{$refPart} {$label} (Planned: {$delivery->expected_quantity}, Received: {$actualQuantity})";
+                }
+                if ($cleanDiscrepancy !== '') {
+                    $txRemark .= " | Discrepancy: {$cleanDiscrepancy}";
+                }
+
+                $txPayload = [
+                    'product_id'       => $product->id,
+                    'user_id'          => $staffUserId,
+                    'supplier_id'      => $delivery->supplier_id ?: $product->supplier_id,
+                    'transaction_type' => InventoryTransaction::TYPE_STOCK_IN,
+                    'quantity'         => $actualQuantity,
+                    'remarks'          => $txRemark,
+                ];
+
+                if (Schema::hasColumn('inventory_transactions', 'quantity_before')) {
+                    $txPayload['quantity_before'] = $before;
+                    $txPayload['quantity_after']  = $after;
+                }
+
+                $transaction = InventoryTransaction::create($txPayload);
+
+                if ($hasBatches) {
+                    ProductBatch::create([
+                        'product_id'               => $product->id,
+                        'supplier_id'              => $delivery->supplier_id ?: $product->supplier_id,
+                        'supplier_delivery_id'     => $delivery->id,
+                        'inventory_transaction_id' => $transaction->id,
+                        'batch_code'               => $delivery->supplier_reference ?: "DEL-{$delivery->id}",
+                        'quantity_received'        => $actualQuantity,
+                        'quantity_remaining'       => $actualQuantity,
+                        'expiration_date'          => $expirationDate ?: null,
+                        'received_at'              => now(),
+                    ]);
+
+                    $this->syncProductFromBatches($product);
+                } else {
+                    $product->stock_quantity = $after;
+                    if ($expirationDate) {
+                        $product->expiration_date = $expirationDate;
+                    }
+                    $product->save();
+                }
+            }
 
             $updatePayload = [
                 'status'                   => $isShortDelivery ? SupplierDelivery::STATUS_PARTIALLY_RECEIVED : SupplierDelivery::STATUS_RECEIVED,
@@ -335,7 +561,7 @@ class InventoryService
                 'discrepancy_notes'        => $cleanDiscrepancy !== '' ? $cleanDiscrepancy : $delivery->discrepancy_notes,
                 'received_by'              => $staffUserId,
                 'received_at'              => now(),
-                'inventory_transaction_id' => $transaction->id,
+                'inventory_transaction_id' => $transaction?->id,
             ];
 
             if (Schema::hasColumn('supplier_deliveries', 'discrepancy_status')) {
@@ -348,5 +574,167 @@ class InventoryService
 
             return $delivery->fresh(['supplier', 'product', 'creator', 'receiver', 'inventoryTransaction']);
         });
+    }
+
+    /**
+     * Atomically record a Weekly Physical Inventory Review.
+     * - Locks the product row to capture the authoritative system quantity.
+     * - Zero variance => status 'verified', no stock transaction created.
+     * - Nonzero variance => invokes adjustStock() inside the same transaction,
+     *   links the resulting adjustment transaction, and sets status 'adjusted'.
+     */
+    public function recordPhysicalReview(
+        int $productId,
+        int $physicalQuantity,
+        int $reviewerUserId,
+        ?string $reviewDate = null,
+        ?string $notes = null
+    ): InventoryReview {
+        if ($physicalQuantity < 0) {
+            throw ValidationException::withMessages([
+                'physical_quantity' => 'Physically counted quantity cannot be negative.',
+            ]);
+        }
+
+        return DB::transaction(function () use ($productId, $physicalQuantity, $reviewerUserId, $reviewDate, $notes) {
+            /** @var Product $lockedProduct */
+            $lockedProduct = Product::where('id', $productId)->lockForUpdate()->firstOrFail();
+            $systemQuantity = (int) $lockedProduct->stock_quantity;
+            $variance = $physicalQuantity - $systemQuantity;
+            $cleanNotes = trim((string) ($notes ?? ''));
+            $effectiveDate = $reviewDate ?: Carbon::today()->toDateString();
+
+            $transaction = null;
+            $status = InventoryReview::STATUS_VERIFIED;
+
+            if ($variance !== 0) {
+                $remarkText = $cleanNotes !== ''
+                    ? "Weekly physical inventory review: {$cleanNotes}"
+                    : 'Weekly physical inventory review reconciliation';
+
+                $transaction = $this->adjustStock(
+                    product: $lockedProduct,
+                    newQuantity: $physicalQuantity,
+                    userId: $reviewerUserId,
+                    remarks: $remarkText,
+                    reason: 'Physical Count Discrepancy'
+                );
+
+                $status = InventoryReview::STATUS_ADJUSTED;
+            }
+
+            return InventoryReview::create([
+                'review_date'              => $effectiveDate,
+                'reviewed_by'              => $reviewerUserId,
+                'product_id'               => $lockedProduct->id,
+                'system_quantity'          => $systemQuantity,
+                'physical_quantity'        => $physicalQuantity,
+                'variance'                 => $variance,
+                'inventory_transaction_id' => $transaction?->id,
+                'status'                   => $status,
+                'notes'                    => $cleanNotes !== '' ? $cleanNotes : null,
+            ]);
+        });
+    }
+
+    /**
+     * Ensure any pre-existing stock_quantity on a product without batch rows is represented
+     * by a single OPENING-BALANCE batch before applying batch-tracked movements.
+     */
+    private function ensureOpeningBatchForLegacyStock(Product $lockedProduct): void
+    {
+        $existingRemaining = (int) ProductBatch::where('product_id', $lockedProduct->id)
+            ->lockForUpdate()
+            ->sum('quantity_remaining');
+
+        $productStock = (int) $lockedProduct->stock_quantity;
+
+        if ($productStock > 0 && $existingRemaining === 0) {
+            ProductBatch::create([
+                'product_id'         => $lockedProduct->id,
+                'supplier_id'        => $lockedProduct->supplier_id,
+                'batch_code'         => ProductBatch::CODE_OPENING,
+                'quantity_received'  => $productStock,
+                'quantity_remaining' => $productStock,
+                'expiration_date'    => $lockedProduct->expiration_date,
+                'received_at'        => $lockedProduct->created_at ?? now(),
+            ]);
+        }
+    }
+
+    /**
+     * Consume stock from active batches using deterministic FEFO (First-Expired, First-Out):
+     * 1. When $prioritizeExpired is true, expired batches (< today) are consumed first.
+     * 2. Dated batches ordered by earliest expiration_date ASC.
+     * 3. Undated batches (expiration_date IS NULL) consumed after dated batches.
+     * 4. Deterministic tie-breakers: received_at ASC, id ASC.
+     */
+    private function consumeBatchesFefo(Product $lockedProduct, int $quantity, bool $prioritizeExpired = false): void
+    {
+        $this->ensureOpeningBatchForLegacyStock($lockedProduct);
+
+        $today = Carbon::today()->toDateString();
+
+        $query = ProductBatch::where('product_id', $lockedProduct->id)
+            ->where('quantity_remaining', '>', 0)
+            ->lockForUpdate();
+
+        if ($prioritizeExpired) {
+            $query->orderByRaw('CASE WHEN expiration_date IS NOT NULL AND DATE(expiration_date) < ? THEN 0 WHEN expiration_date IS NOT NULL THEN 1 ELSE 2 END', [$today]);
+        } else {
+            $query->orderByRaw('CASE WHEN expiration_date IS NULL THEN 1 ELSE 0 END');
+        }
+
+        $batches = $query
+            ->orderBy('expiration_date', 'asc')
+            ->orderBy('received_at', 'asc')
+            ->orderBy('id', 'asc')
+            ->get();
+
+        $remainingToConsume = $quantity;
+
+        foreach ($batches as $batch) {
+            if ($remainingToConsume <= 0) {
+                break;
+            }
+
+            $available = (int) $batch->quantity_remaining;
+            if ($available <= 0) {
+                continue;
+            }
+
+            $deduct = min($available, $remainingToConsume);
+            $batch->quantity_remaining = $available - $deduct;
+            $batch->save();
+
+            $remainingToConsume -= $deduct;
+        }
+
+        if ($remainingToConsume > 0) {
+            throw ValidationException::withMessages([
+                'quantity' => "Insufficient active batch stock to deduct {$quantity} unit(s).",
+            ]);
+        }
+    }
+
+    /**
+     * Keep products.stock_quantity synchronized with SUM(product_batches.quantity_remaining)
+     * and products.expiration_date synchronized with earliest active non-null batch expiry.
+     */
+    private function syncProductFromBatches(Product $lockedProduct): void
+    {
+        $totalRemaining = (int) ProductBatch::where('product_id', $lockedProduct->id)
+            ->where('quantity_remaining', '>', 0)
+            ->sum('quantity_remaining');
+
+        $nearestExpiry = ProductBatch::where('product_id', $lockedProduct->id)
+            ->where('quantity_remaining', '>', 0)
+            ->whereNotNull('expiration_date')
+            ->orderBy('expiration_date', 'asc')
+            ->value('expiration_date');
+
+        $lockedProduct->stock_quantity  = $totalRemaining;
+        $lockedProduct->expiration_date = $nearestExpiry;
+        $lockedProduct->save();
     }
 }

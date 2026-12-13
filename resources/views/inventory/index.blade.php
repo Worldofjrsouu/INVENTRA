@@ -749,6 +749,10 @@
             <button type="button" onclick="openAdjustModal()" class="theme-btn" style="background: #d97706; color: white; border-color: #b45309; font-weight: 700;">
                 <span>&#8644;</span> Adjust Stock
             </button>
+
+            <a href="{{ route('inventory.reviews.index') }}" class="theme-btn" style="background: #2563eb; color: white; border-color: #1d4ed8; font-weight: 700; text-decoration: none;">
+                Weekly Reviews
+            </a>
         </div>
     </div>
 
@@ -1019,6 +1023,7 @@
                 <option value="all" {{ ($txFilters['tx_type'] ?? 'all') === 'all' ? 'selected' : '' }}>All Types</option>
                 <option value="stock_in" {{ ($txFilters['tx_type'] ?? '') === 'stock_in' ? 'selected' : '' }}>Stock In</option>
                 <option value="stock_out" {{ ($txFilters['tx_type'] ?? '') === 'stock_out' ? 'selected' : '' }}>Stock Out</option>
+                <option value="adjustment" {{ ($txFilters['tx_type'] ?? '') === 'adjustment' ? 'selected' : '' }}>Adjustment</option>
             </select>
             <select name="tx_user" style="padding:9px 12px; border:1px solid var(--border); border-radius:8px; background:var(--input-bg); color:var(--text-dark);">
                 <option value="">All Users</option>
@@ -1058,12 +1063,20 @@
                             <td>
                                 @if($tx->transaction_type === 'stock_in')
                                     <span class="status status-in">+ Stock In</span>
+                                @elseif($tx->transaction_type === 'adjustment')
+                                    <span class="status" style="background: rgba(217, 119, 6, 0.16); color: #d97706;">± Adjustment</span>
                                 @else
                                     <span class="status status-out">- Stock Out</span>
                                 @endif
                             </td>
                             <td class="stock-number">
-                                {{ number_format($tx->quantity) }} units
+                                @if($tx->transaction_type === 'adjustment' && $tx->quantity_before !== null && $tx->quantity_after !== null)
+                                    @php $delta = $tx->signedDelta(); @endphp
+                                    {{ $delta >= 0 ? '+' : '' }}{{ number_format($delta) }} units
+                                    <span style="font-size: 11px; color: var(--text-muted); display: block;">({{ $tx->quantity_before }} → {{ $tx->quantity_after }})</span>
+                                @else
+                                    {{ number_format($tx->quantity) }} units
+                                @endif
                             </td>
                             <td>
                                 {{ $tx->user->name ?? 'System' }}

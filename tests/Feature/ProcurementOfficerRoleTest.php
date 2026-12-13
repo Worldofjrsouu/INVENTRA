@@ -130,51 +130,63 @@ class ProcurementOfficerRoleTest extends TestCase
             ->assertSee('Carlos Cruz');
     }
 
-    public function test_procurement_officer_can_view_create_and_edit_suppliers(): void
+    public function test_procurement_officer_has_read_only_supplier_access_and_cannot_create_edit_or_delete_suppliers(): void
     {
+        // Read-only directory and profile access allowed
         $this->actingAs($this->procurement)
             ->get(route('procurement.suppliers.index'))
             ->assertOk()
-            ->assertSee('Peak Nutrition Supply');
+            ->assertSee('Peak Nutrition Supply')
+            ->assertDontSee('Add Supplier');
 
         $this->actingAs($this->procurement)
-            ->get(route('procurement.suppliers.create'))
-            ->assertOk();
-
-        $this->actingAs($this->procurement)
-            ->post(route('procurement.suppliers.store'), [
-                'supplier_name'  => 'IronCore Distributors',
-                'contact_person' => 'Ana Santos',
-                'phone_number'   => '09189998888',
-                'email'          => 'ana@ironcore.test',
-                'address'        => '456 Fitness Blvd',
-            ])
-            ->assertRedirect(route('procurement.suppliers.index'));
-
-        $this->assertDatabaseHas('suppliers', ['supplier_name' => 'IronCore Distributors']);
-
-        $created = Supplier::where('supplier_name', 'IronCore Distributors')->firstOrFail();
-
-        $this->actingAs($this->procurement)
-            ->get(route('procurement.suppliers.show', $created))
+            ->get(route('procurement.suppliers.show', $this->supplier))
             ->assertOk()
-            ->assertSee('IronCore Distributors');
+            ->assertSee('Peak Nutrition Supply')
+            ->assertDontSee('Edit Supplier')
+            ->assertDontSee('Archive / Delete');
+
+        // Procurement-scoped supplier create/edit routes must not exist
+        $this->actingAs($this->procurement)
+            ->get('/procurement/suppliers/create')
+            ->assertNotFound();
 
         $this->actingAs($this->procurement)
-            ->get(route('procurement.suppliers.edit', $created))
-            ->assertOk();
-
-        $this->actingAs($this->procurement)
-            ->put(route('procurement.suppliers.update', $created), [
-                'supplier_name'  => 'IronCore Supply Co.',
-                'contact_person' => 'Ana Santos',
-                'phone_number'   => '09189998888',
-                'email'          => 'ana@ironcore.test',
-                'address'        => '456 Fitness Blvd',
+            ->post('/procurement/suppliers', [
+                'supplier_name' => 'Unauthorized Supplier',
             ])
-            ->assertRedirect(route('procurement.suppliers.index'));
+            ->assertStatus(405);
 
-        $this->assertDatabaseHas('suppliers', ['id' => $created->id, 'supplier_name' => 'IronCore Supply Co.']);
+        $this->actingAs($this->procurement)
+            ->get('/procurement/suppliers/' . $this->supplier->id . '/edit')
+            ->assertNotFound();
+
+        $this->actingAs($this->procurement)
+            ->put('/procurement/suppliers/' . $this->supplier->id, [
+                'supplier_name' => 'Tampered Supplier',
+            ])
+            ->assertStatus(405);
+
+        // Admin supplier CRUD routes remain strictly blocked for Procurement
+        $this->actingAs($this->procurement)
+            ->get(route('suppliers.create'))
+            ->assertRedirect(route('procurement.dashboard'));
+
+        $this->actingAs($this->procurement)
+            ->post(route('suppliers.store'), [
+                'supplier_name' => 'Admin Route Bypass Supplier',
+            ])
+            ->assertRedirect(route('procurement.dashboard'));
+
+        $this->actingAs($this->procurement)
+            ->put(route('suppliers.update', $this->supplier->id), [
+                'supplier_name' => 'Admin Route Tampered',
+            ])
+            ->assertRedirect(route('procurement.dashboard'));
+
+        $this->assertDatabaseMissing('suppliers', ['supplier_name' => 'Unauthorized Supplier']);
+        $this->assertDatabaseMissing('suppliers', ['supplier_name' => 'Admin Route Bypass Supplier']);
+        $this->assertDatabaseHas('suppliers', ['id' => $this->supplier->id, 'supplier_name' => 'Peak Nutrition Supply']);
     }
 
     public function test_procurement_officer_cannot_archive_or_restore_suppliers(): void

@@ -912,13 +912,13 @@
         <div class="stat-card">
             <h3>Inventory Cost Value</h3>
             <h2>₱{{ number_format($totalInventoryCost, 2) }}</h2>
-            <p>Total purchase cost of on-hand stock</p>
+            <p>Acquisition cost of current on-hand stock</p>
         </div>
 
-        <div class="stat-card">
-            <h3>Retail Value (On-Hand)</h3>
-            <h2>₱{{ number_format($totalRetailValue, 2) }}</h2>
-            <p>Estimated sell-through value at current prices</p>
+        <div class="stat-card" style="border-left-color: #d97706;">
+            <h3>Expiring Soon ({{ $expirationAlertDays ?? 60 }} Days)</h3>
+            <h2 style="color: #d97706;">{{ number_format($expiringSoonCount ?? 0) }}</h2>
+            <p>In-stock supplements within expiration alert window</p>
         </div>
 
     </div>
@@ -1087,7 +1087,7 @@
     <div class="panel">
         <div class="panel-header">
             <h2>📅 Shelf-Life & Expiration Monitoring</h2>
-            <span class="badge" style="background: #fef3c7; color: #b45309;">Expiring within 60 days or already expired</span>
+            <span class="badge" style="background: #fef3c7; color: #b45309;">Expiring within {{ $expirationAlertDays ?? 60 }} days or already expired</span>
         </div>
 
         <div class="table-wrapper">
@@ -1139,7 +1139,7 @@
                         <tr>
                             <td colspan="6" class="empty-state">
                                 <strong>✓ No expiration concerns!</strong>
-                                No supplements are expiring within the next 60 days.
+                                No supplements are expiring within the next {{ $expirationAlertDays ?? 60 }} days.
                             </td>
                         </tr>
                     @endforelse
@@ -1197,11 +1197,21 @@
                             <td>
                                 @if($tx->transaction_type === 'stock_in')
                                     <span style="display: inline-block; padding: 4px 10px; border-radius: 20px; font-size: 13px; font-weight: 800; background: #dcfce7; color: #16a34a;">+ Stock In</span>
+                                @elseif($tx->transaction_type === 'adjustment')
+                                    <span style="display: inline-block; padding: 4px 10px; border-radius: 20px; font-size: 13px; font-weight: 800; background: #fef3c7; color: #b45309;">± Adjustment</span>
                                 @else
                                     <span style="display: inline-block; padding: 4px 10px; border-radius: 20px; font-size: 13px; font-weight: 800; background: #fee2e2; color: #dc2626;">- Stock Out</span>
                                 @endif
                             </td>
-                            <td><strong>{{ number_format($tx->quantity) }} units</strong></td>
+                            <td>
+                                @if($tx->transaction_type === 'adjustment' && $tx->quantity_before !== null && $tx->quantity_after !== null)
+                                    @php $delta = $tx->signedDelta(); @endphp
+                                    <strong>{{ $delta >= 0 ? '+' : '' }}{{ number_format($delta) }} units</strong>
+                                    <span style="display: block; font-size: 11px; color: var(--muted);">({{ $tx->quantity_before }} → {{ $tx->quantity_after }})</span>
+                                @else
+                                    <strong>{{ number_format($tx->quantity) }} units</strong>
+                                @endif
+                            </td>
                             <td>
                                 {{ $tx->user?->name ?? 'System' }}
                                 @if(!empty($tx->user?->role))

@@ -126,6 +126,13 @@ class AdminReplenishmentRequestController extends Controller
                 ]);
             }
 
+            $activeProduct = Product::where('id', $locked->product_id)->exists();
+            if (!$activeProduct) {
+                throw ValidationException::withMessages([
+                    'product_id' => 'Cannot approve this replenishment request because the referenced product is archived. Restore the product first or reject the request.',
+                ]);
+            }
+
             $locked->update([
                 'status'         => ReplenishmentRequest::STATUS_APPROVED,
                 'reviewed_by'    => (int) Auth::id(),

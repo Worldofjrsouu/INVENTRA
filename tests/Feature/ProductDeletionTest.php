@@ -42,7 +42,7 @@ class ProductDeletionTest extends TestCase
             'product_name' => 'Tracked Creatine',
             'category_id' => $category->id,
             'purchase_price' => 500,
-            'stock_quantity' => 10,
+            'stock_quantity' => 0,
             'low_stock_threshold' => 5,
         ]);
 
@@ -105,17 +105,19 @@ class ProductDeletionTest extends TestCase
             'created_by'             => $procurement->id,
         ]);
 
+        // Active/pending delivery blocks archival so scheduled stock is never stranded
         $this->actingAs($admin)->delete(route('products.destroy', $pendingProduct))
             ->assertRedirect(route('products.index'))
-            ->assertSessionHas('success');
-        $this->assertSoftDeleted('products', ['id' => $pendingProduct->id]);
+            ->assertSessionHasErrors('product');
+        $this->assertDatabaseHas('products', ['id' => $pendingProduct->id, 'deleted_at' => null]);
 
+        // Zero-stock product with only completed historical delivery can be safely archived
         $completedProduct = Product::create([
             'product_name'        => 'Completed Delivery BCAA',
             'category_id'         => $category->id,
             'supplier_id'         => $supplier->id,
             'purchase_price'      => 850,
-            'stock_quantity'      => 15,
+            'stock_quantity'      => 0,
             'low_stock_threshold' => 5,
         ]);
 
@@ -145,7 +147,7 @@ class ProductDeletionTest extends TestCase
             'product_name'        => 'Archived Pre-Workout',
             'category_id'         => $category->id,
             'purchase_price'      => 900,
-            'stock_quantity'      => 10,
+            'stock_quantity'      => 0,
             'low_stock_threshold' => 3,
         ]);
 

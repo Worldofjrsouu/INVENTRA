@@ -12,7 +12,22 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        $middleware->trustProxies(at: '*');
+        $rawProxies = env('TRUSTED_PROXIES');
+        $trustedProxies = null;
+
+        if (is_string($rawProxies)) {
+            $trimmed = trim($rawProxies);
+            if ($trimmed === '*') {
+                $trustedProxies = '*';
+            } elseif ($trimmed !== '') {
+                $parsed = array_values(array_filter(array_map('trim', explode(',', $trimmed))));
+                $trustedProxies = $parsed !== [] ? $parsed : null;
+            }
+        }
+
+        if ($trustedProxies !== null) {
+            $middleware->trustProxies(at: $trustedProxies);
+        }
 
         $middleware->alias([
             'admin' => \App\Http\Middleware\AdminMiddleware::class,

@@ -5,8 +5,12 @@ namespace App\Http\Controllers;
 use App\Http\Controllers\Controller;
 use App\Models\Category;
 use App\Models\Product;
+use App\Models\ProductBatch;
+use App\Models\ReplenishmentRequest;
 use App\Models\Supplier;
+use App\Models\SupplierDelivery;
 use App\Models\InventoryTransaction;
+use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -70,22 +74,44 @@ class ProductController extends Controller
             return back()->withInput()->withErrors(['product_name' => $message]);
         }
 
-        $product = DB::transaction(function () use ($validated) {
-            $created = Product::create($validated);
+        try {
+            $product = DB::transaction(function () use ($validated) {
+                $created = Product::create($validated);
 
-            if ($created->stock_quantity > 0) {
-                InventoryTransaction::create([
-                    'product_id'       => $created->id,
-                    'user_id'          => Auth::id(),
-                    'supplier_id'      => $created->supplier_id,
-                    'transaction_type' => 'stock_in',
-                    'quantity'         => $created->stock_quantity,
-                    'remarks'          => 'Initial stock logged on product creation',
+                if ($created->stock_quantity > 0) {
+                    $tx = InventoryTransaction::create([
+                        'product_id'       => $created->id,
+                        'user_id'          => Auth::id(),
+                        'supplier_id'      => $created->supplier_id,
+                        'transaction_type' => InventoryTransaction::TYPE_STOCK_IN,
+                        'quantity'         => $created->stock_quantity,
+                        'remarks'          => 'Initial stock logged on product creation',
+                    ]);
+
+                    if (Schema::hasTable('product_batches')) {
+                        ProductBatch::create([
+                            'product_id'               => $created->id,
+                            'supplier_id'              => $created->supplier_id,
+                            'inventory_transaction_id' => $tx->id,
+                            'batch_code'               => ProductBatch::CODE_INITIAL,
+                            'quantity_received'        => (int) $created->stock_quantity,
+                            'quantity_remaining'       => (int) $created->stock_quantity,
+                            'expiration_date'          => $created->expiration_date,
+                            'received_at'              => now(),
+                        ]);
+                    }
+                }
+
+                return $created;
+            });
+        } catch (QueryException $e) {
+            if ($this->isUniqueConstraintViolation($e)) {
+                return back()->withInput()->withErrors([
+                    'product_name' => 'A matching active product with this name, brand, category, and supplier already exists.',
                 ]);
             }
-
-            return $created;
-        });
+            throw $e;
+        }
 
         return redirect()->route('products.index')
             ->with('success', 'Product added successfully!');
@@ -129,7 +155,16 @@ class ProductController extends Controller
 
         // Stock quantity is intentionally excluded from product editing to prevent silent overwrites.
         // All stock changes must go through Inventory Stock-In, Stock-Out, or Stock Adjustment.
-        $product->update($validated);
+        try {
+            $product->update($validated);
+        } catch (QueryException $e) {
+            if ($this->isUniqueConstraintViolation($e)) {
+                return back()->withInput()->withErrors([
+                    'product_name' => 'Another active product with this name, brand, category, and supplier already exists.',
+                ]);
+            }
+            throw $e;
+        }
 
         return redirect()->route('products.index')
             ->with('success', 'Product updated successfully!');
@@ -137,22 +172,71 @@ class ProductController extends Controller
 
     public function destroy(Product $product)
     {
-        $name = $product->product_name;
-        $hasTransactions = $product->inventoryTransactions()->exists();
-        $hasDeliveries = Schema::hasTable('supplier_deliveries') && $product->supplierDeliveries()->exists();
-        $hasRequests = Schema::hasTable('replenishment_requests') && $product->replenishmentRequests()->exists();
+        $result = DB::transaction(function () use ($product) {
+            /** @var Product $locked */
+            $locked = Product::where('id', $product->id)->lockForUpdate()->firstOrFail();
+            $name = $locked->product_name;
 
-        if ($hasTransactions || $hasDeliveries || $hasRequests) {
-            $product->delete();
+            if ((int) $locked->stock_quantity > 0) {
+                return [
+                    'blocked' => true,
+                    'message' => "Cannot archive or delete \"{$name}\" while {$locked->stock_quantity} unit(s) remain in stock. Reduce stock to 0 via Stock-Out or Stock Adjustment first so physical inventory and valuation are not silently hidden.",
+                ];
+            }
 
+            $hasPendingRequests = Schema::hasTable('replenishment_requests')
+                && $locked->replenishmentRequests()
+                    ->where('status', ReplenishmentRequest::STATUS_PENDING)
+                    ->exists();
+
+            if ($hasPendingRequests) {
+                return [
+                    'blocked' => true,
+                    'message' => "Cannot archive or delete \"{$name}\" while pending replenishment request(s) reference this product. Review or reject pending requests first.",
+                ];
+            }
+
+            $hasActiveDeliveries = Schema::hasTable('supplier_deliveries')
+                && $locked->supplierDeliveries()
+                    ->whereIn('status', SupplierDelivery::PROCUREMENT_MUTABLE_STATUSES)
+                    ->exists();
+
+            if ($hasActiveDeliveries) {
+                return [
+                    'blocked' => true,
+                    'message' => "Cannot archive or delete \"{$name}\" while outstanding supplier delivery record(s) are still pending, in transit, or delayed.",
+                ];
+            }
+
+            $hasTransactions = $locked->inventoryTransactions()->exists();
+            $hasDeliveries = Schema::hasTable('supplier_deliveries') && $locked->supplierDeliveries()->exists();
+            $hasRequests = Schema::hasTable('replenishment_requests') && $locked->replenishmentRequests()->exists();
+
+            if ($hasTransactions || $hasDeliveries || $hasRequests) {
+                $locked->delete();
+
+                return [
+                    'blocked' => false,
+                    'message' => "Product \"{$name}\" has zero stock and is referenced by historical inventory, replenishment, or delivery records; it was archived instead of permanently deleted to preserve audit-trail integrity.",
+                ];
+            }
+
+            $locked->forceDelete();
+
+            return [
+                'blocked' => false,
+                'message' => "Product \"{$name}\" permanently deleted.",
+            ];
+        });
+
+        if ($result['blocked']) {
             return redirect()->route('products.index')
-                ->with('success', "Product \"{$name}\" is referenced by existing inventory transaction, replenishment request, or supplier delivery history and was archived instead of permanently deleted to preserve audit-trail integrity.");
+                ->with('error', $result['message'])
+                ->withErrors(['product' => $result['message']]);
         }
 
-        $product->forceDelete();
-
         return redirect()->route('products.index')
-            ->with('success', "Product \"{$name}\" permanently deleted.");
+            ->with('success', $result['message']);
     }
 
     /**
@@ -161,10 +245,34 @@ class ProductController extends Controller
     public function restore(int $id)
     {
         $product = Product::onlyTrashed()->findOrFail($id);
-        $product->restore();
+
+        try {
+            $product->restore();
+        } catch (QueryException $e) {
+            if ($this->isUniqueConstraintViolation($e)) {
+                $message = "Cannot restore \"{$product->product_name}\" because an active product with the same name, brand, category, and supplier already exists.";
+                return redirect()->route('products.index', ['tab' => 'archived'])
+                    ->with('error', $message)
+                    ->withErrors(['product' => $message]);
+            }
+            throw $e;
+        }
 
         return redirect()->route('products.index')
             ->with('success', "Product \"{$product->product_name}\" restored successfully.");
+    }
+
+    private function isUniqueConstraintViolation(QueryException $e): bool
+    {
+        $sqlState = (string) ($e->errorInfo[0] ?? $e->getCode());
+        $driverCode = (int) ($e->errorInfo[1] ?? 0);
+        $message = strtolower($e->getMessage());
+
+        return $sqlState === '23000'
+            || $driverCode === 1062
+            || $driverCode === 19
+            || str_contains($message, 'unique constraint')
+            || str_contains($message, 'duplicate entry');
     }
 
     private function findDuplicateProduct(array $validated, ?int $ignoreId = null): ?Product

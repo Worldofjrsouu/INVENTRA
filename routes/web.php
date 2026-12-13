@@ -8,6 +8,7 @@ use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\ProductController;
 use App\Http\Controllers\SupplierController;
 use App\Http\Controllers\InventoryController;
+use App\Http\Controllers\InventoryReviewController;
 use App\Http\Controllers\ReportController;
 use App\Http\Controllers\SettingController;
 use App\Http\Controllers\LandingController;
@@ -19,6 +20,7 @@ use App\Http\Controllers\AdminReplenishmentRequestController;
 use App\Http\Controllers\Staff\DashboardController            as StaffDashboardController;
 use App\Http\Controllers\Staff\ProductController              as StaffProductController;
 use App\Http\Controllers\Staff\InventoryController            as StaffInventoryController;
+use App\Http\Controllers\Staff\InventoryReviewController      as StaffInventoryReviewController;
 use App\Http\Controllers\Staff\SupplierController             as StaffSupplierController;
 use App\Http\Controllers\Staff\AccountController              as StaffAccountController;
 use App\Http\Controllers\Staff\DeliveryController             as StaffDeliveryController;
@@ -126,6 +128,13 @@ Route::middleware(['auth', 'admin'])->group(function () {
     Route::post('/inventory/adjust', [InventoryController::class, 'adjust'])
         ->name('inventory.adjust');
 
+    // WEEKLY PHYSICAL INVENTORY REVIEWS (Admin)
+    Route::get('/inventory/reviews', [InventoryReviewController::class, 'index'])
+        ->name('inventory.reviews.index');
+
+    Route::post('/inventory/reviews', [InventoryReviewController::class, 'store'])
+        ->name('inventory.reviews.store');
+
     // OBSOLETE SALES ROUTES (Redirected to Inventory Management)
     Route::redirect('/sales', '/inventory');
     Route::redirect('/sales/{any}', '/inventory')->where('any', '.*');
@@ -229,6 +238,13 @@ Route::middleware(['auth', 'staff'])
         Route::post('/inventory/adjust', [StaffInventoryController::class, 'adjust'])
             ->name('inventory.adjust');
 
+        // WEEKLY PHYSICAL INVENTORY REVIEWS (Staff)
+        Route::get('/inventory/reviews', [StaffInventoryReviewController::class, 'index'])
+            ->name('inventory.reviews.index');
+
+        Route::post('/inventory/reviews', [StaffInventoryReviewController::class, 'store'])
+            ->name('inventory.reviews.store');
+
         // OBSOLETE STAFF SALES ROUTES (Redirected to Staff Inventory Management)
         Route::redirect('/sales', '/staff/inventory');
         Route::redirect('/sales/{any}', '/staff/inventory')->where('any', '.*');
@@ -300,24 +316,12 @@ Route::middleware(['auth', 'procurement'])
         Route::get('/products/{product}', [ProcurementProductController::class, 'show'])
             ->name('products.show');
 
-        // SUPPLIERS (VIEW, CREATE, EDIT ONLY — ARCHIVE/RESTORE REMAIN ADMIN-ONLY)
+        // SUPPLIERS (READ-ONLY DIRECTORY & PROFILE — MASTER CRUD IS ADMIN-ONLY)
         Route::get('/suppliers', [ProcurementSupplierController::class, 'index'])
             ->name('suppliers.index');
 
-        Route::get('/suppliers/create', [ProcurementSupplierController::class, 'create'])
-            ->name('suppliers.create');
-
-        Route::post('/suppliers', [ProcurementSupplierController::class, 'store'])
-            ->name('suppliers.store');
-
         Route::get('/suppliers/{supplier}', [ProcurementSupplierController::class, 'show'])
             ->name('suppliers.show');
-
-        Route::get('/suppliers/{supplier}/edit', [ProcurementSupplierController::class, 'edit'])
-            ->name('suppliers.edit');
-
-        Route::put('/suppliers/{supplier}', [ProcurementSupplierController::class, 'update'])
-            ->name('suppliers.update');
 
         // APPROVED REPLENISHMENT REQUESTS (Procurement Read-Only Queue for Delivery Coordination)
         Route::get('/replenishment-requests', [ProcurementReplenishmentRequestController::class, 'index'])

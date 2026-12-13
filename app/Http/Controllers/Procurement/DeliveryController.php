@@ -110,8 +110,8 @@ class DeliveryController extends Controller
     {
         $validated = $request->validate([
             'replenishment_request_id' => ['required', 'integer', 'exists:replenishment_requests,id'],
-            'supplier_id'              => ['required', 'integer', 'exists:suppliers,id'],
-            'product_id'               => ['required', 'integer', 'exists:products,id'],
+            'supplier_id'              => ['required', 'integer', Rule::exists('suppliers', 'id')->whereNull('deleted_at')],
+            'product_id'               => ['required', 'integer', Rule::exists('products', 'id')->whereNull('deleted_at')],
             'expected_quantity'        => ['required', 'integer', 'min:1'],
             'expected_delivery_date'   => ['required', 'date'],
             'supplier_reference'       => ['nullable', 'string', 'max:100'],
@@ -119,6 +119,8 @@ class DeliveryController extends Controller
         ], [
             'replenishment_request_id.required' => 'Every new supplier delivery must be linked to an Admin-approved replenishment request.',
             'replenishment_request_id.exists'   => 'The selected replenishment request does not exist.',
+            'supplier_id.exists'                => 'Selected supplier is invalid or has been archived.',
+            'product_id.exists'                 => 'Selected supplement product is invalid or has been archived.',
         ]);
 
         $delivery = DB::transaction(function () use ($validated) {
@@ -136,6 +138,18 @@ class DeliveryController extends Controller
             if ((int) $validated['product_id'] !== (int) $repRequest->product_id) {
                 throw ValidationException::withMessages([
                     'product_id' => 'The delivery product must match the approved replenishment request product.',
+                ]);
+            }
+
+            if (!Product::where('id', $repRequest->product_id)->exists()) {
+                throw ValidationException::withMessages([
+                    'product_id' => 'Cannot schedule delivery because the product is archived.',
+                ]);
+            }
+
+            if (!Supplier::where('id', (int) $validated['supplier_id'])->exists()) {
+                throw ValidationException::withMessages([
+                    'supplier_id' => 'Cannot schedule delivery because the supplier is archived.',
                 ]);
             }
 
