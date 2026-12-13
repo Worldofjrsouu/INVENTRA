@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Procurement;
 
 use App\Http\Controllers\Controller;
 use App\Models\Supplier;
+use App\Services\SupplierProfileService;
 use Illuminate\Http\Request;
 
 class SupplierController extends Controller
@@ -67,20 +68,13 @@ class SupplierController extends Controller
     }
 
     /**
-     * Display supplier details along with linked products and replenishment needs.
+     * Display supplier profile along with linked products, deliveries, replenishment, and activity history.
      */
-    public function show(Supplier $supplier)
+    public function show(Request $request, Supplier $supplier, SupplierProfileService $profileService)
     {
-        $products = $supplier->products()
-            ->with('category')
-            ->orderBy('stock_quantity', 'asc')
-            ->get();
+        $profile = $profileService->build($supplier, $request, 'procurement');
 
-        $lowStockCount = $products->filter(function ($p) {
-            return $p->stock_quantity <= 0 || $p->stock_quantity <= $p->low_stock_threshold;
-        })->count();
-
-        return view('procurement.suppliers.show', compact('supplier', 'products', 'lowStockCount'));
+        return view('procurement.suppliers.show', array_merge(['supplier' => $supplier], $profile));
     }
 
     /**

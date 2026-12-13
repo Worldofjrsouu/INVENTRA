@@ -45,13 +45,17 @@
                     @forelse($suppliers as $supplier)
                         <tr style="border-bottom: 1px solid var(--border);">
                             <td style="padding: 14px 16px; font-weight: 700; color: #2563eb; font-size: 14px;">#{{ $supplier->id }}</td>
-                            <td style="padding: 14px 16px; font-weight: 600; color: var(--text-dark); font-size: 14px;">{{ $supplier->supplier_name }}</td>
+                            <td style="padding: 14px 16px; font-weight: 600; color: var(--text-dark); font-size: 14px;">
+                                <a href="{{ route('staff.suppliers.show', $supplier) }}" style="color: inherit; text-decoration: none;">
+                                    {{ $supplier->supplier_name }}
+                                </a>
+                            </td>
                             <td style="padding: 14px 16px; color: var(--text-muted); font-size: 14px;">{{ $supplier->contact_person ?? 'N/A' }}</td>
                             <td style="padding: 14px 16px; color: var(--text-muted); font-size: 14px;">{{ $supplier->phone_number ?? 'N/A' }}</td>
                             <td style="padding: 14px 16px; color: var(--text-muted); font-size: 14px;">{{ $supplier->email ?? 'N/A' }}</td>
                             <td style="padding: 14px 16px;">
                                 <a href="{{ route('staff.suppliers.show', $supplier) }}" style="display: inline-flex; align-items: center; gap: 6px; background: #eff6ff; color: #2563eb; padding: 6px 12px; border-radius: 6px; text-decoration: none; font-weight: 600; font-size: 13px; border: 1px solid #dbeafe;">
-                                    <i data-lucide="eye" style="width: 14px; height: 14px;"></i> View
+                                    <i data-lucide="eye" style="width: 14px; height: 14px;"></i> View Profile
                                 </a>
                             </td>
                         </tr>

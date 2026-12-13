@@ -731,7 +731,9 @@
                                 </td>
 
                                 <td class="supplier-name">
-                                    {{ $supplier->supplier_name }}
+                                    <a href="{{ route('suppliers.show', $supplier->id) }}" style="color: inherit; text-decoration: none; font-weight: 700;">
+                                        {{ $supplier->supplier_name }}
+                                    </a>
                                 </td>
 
                                 <td class="contact-person">
@@ -758,6 +760,14 @@
 
                                 <td>
                                     <div class="actions">
+                                        <a
+                                            href="{{ route('suppliers.show', $supplier->id) }}"
+                                            class="edit-btn"
+                                            style="background: rgba(37, 99, 235, 0.12); color: #2563eb; border: 1px solid rgba(37, 99, 235, 0.25);"
+                                        >
+                                            View Profile
+                                        </a>
+
                                         @if (($tab ?? 'active') === 'archived')
                                             <form
                                                 action="{{ route('suppliers.restore', $supplier->id) }}"

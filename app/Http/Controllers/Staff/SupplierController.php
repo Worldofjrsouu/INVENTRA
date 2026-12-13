@@ -4,7 +4,9 @@ namespace App\Http\Controllers\Staff;
 
 use App\Http\Controllers\Controller;
 use App\Models\Supplier;
+use App\Services\SupplierProfileService;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 
 class SupplierController extends Controller
 {
@@ -28,10 +30,12 @@ class SupplierController extends Controller
     }
 
     /**
-     * Display supplier details.
+     * Display supplier profile and read-only activity for Inventory Staff.
      */
-    public function show(Supplier $supplier)
+    public function show(Request $request, Supplier $supplier, SupplierProfileService $profileService)
     {
-        return view('staff.suppliers.show', compact('supplier'));
+        $profile = $profileService->build($supplier, $request, 'staff', (int) Auth::id());
+
+        return view('staff.suppliers.show', array_merge(['supplier' => $supplier], $profile));
     }
 }

@@ -1206,11 +1206,11 @@
                 <div class="valuation-cards-grid" style="margin-bottom: 0;">
                     <div class="card" style="border-left: 4px solid #2563eb;">
                         <div class="card-top">
-                            <h3>Inventory Cost Value</h3>
+                            <h3>Estimated Stock Valuation</h3>
                             <div class="card-icon"><i data-lucide="wallet" style="width: 20px; height: 20px;"></i></div>
                         </div>
                         <h2 style="font-size: 26px; overflow-wrap: anywhere;">₱{{ number_format($inventoryValue, 2) }}</h2>
-                        <div class="card-footer">Total purchase cost of on-hand stock</div>
+                        <div class="card-footer">Estimated acquisition cost of current stock; not a supplier payment record.</div>
                     </div>
 
                     <div class="card" style="border-left: 4px solid {{ ($expiringSoonCount ?? 0) > 0 ? '#d97706' : '#16a34a' }};">

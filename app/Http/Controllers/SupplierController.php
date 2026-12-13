@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Supplier;
+use App\Services\SupplierProfileService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Schema;
 
@@ -52,13 +53,14 @@ class SupplierController extends Controller
     }
 
     /**
-     * Display the specified supplier.
+     * Display the specified supplier profile (supports both active and archived suppliers for Admin).
      */
-    public function show(string $id)
+    public function show(Request $request, string $id, SupplierProfileService $profileService)
     {
-        $supplier = Supplier::findOrFail($id);
+        $supplier = Supplier::withTrashed()->findOrFail($id);
+        $profile  = $profileService->build($supplier, $request, 'admin');
 
-        return view('suppliers.show', compact('supplier'));
+        return view('suppliers.show', array_merge(['supplier' => $supplier], $profile));
     }
 
     /**

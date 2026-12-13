@@ -51,7 +51,11 @@
                 <tbody>
                     @forelse($suppliers as $supplier)
                         <tr style="border-bottom: 1px solid var(--border);">
-                            <td style="padding: 13px 14px; font-weight: 700; color: var(--text-dark);">{{ $supplier->supplier_name }}</td>
+                            <td style="padding: 13px 14px; font-weight: 700; color: var(--text-dark);">
+                                <a href="{{ route('procurement.suppliers.show', $supplier) }}" style="color: inherit; text-decoration: none;">
+                                    {{ $supplier->supplier_name }}
+                                </a>
+                            </td>
                             <td style="padding: 13px 14px; color: var(--text-muted);">{{ $supplier->contact_person ?: '—' }}</td>
                             <td style="padding: 13px 14px; font-size: 13px;">
                                 <div>{{ $supplier->phone_number ?: '—' }}</div>
@@ -70,7 +74,7 @@
                                 @endif
                             </td>
                             <td style="padding: 13px 14px; text-align: right; white-space: nowrap;">
-                                <a href="{{ route('procurement.suppliers.show', $supplier) }}" style="display: inline-flex; align-items: center; padding: 6px 12px; border-radius: 7px; border: 1px solid var(--border); color: var(--text-dark); text-decoration: none; font-size: 13px; font-weight: 600; margin-right: 6px;">View</a>
+                                <a href="{{ route('procurement.suppliers.show', $supplier) }}" style="display: inline-flex; align-items: center; padding: 6px 12px; border-radius: 7px; border: 1px solid var(--border); color: var(--text-dark); text-decoration: none; font-size: 13px; font-weight: 600; margin-right: 6px;">View Profile</a>
                                 <a href="{{ route('procurement.suppliers.edit', $supplier) }}" style="display: inline-flex; align-items: center; padding: 6px 12px; border-radius: 7px; background: rgba(37,99,235,0.1); color: #2563eb; text-decoration: none; font-size: 13px; font-weight: 600;">Edit</a>
                             </td>
                         </tr>
